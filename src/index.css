@@ -173,3 +173,61 @@
 .animate-moon-corona {
   animation: moonCorona 11s ease-in-out infinite;
 }
+
+/* 3D Perspective Grid Floor (inspired by godHUBer fx-floor) */
+.fx-floor {
+  background-image:
+    linear-gradient(to right, rgba(176, 196, 222, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(176, 196, 222, 0.14) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: rotateX(66deg);
+  transform-origin: 50% 0;
+  opacity: 0.42;
+  -webkit-mask-image: radial-gradient(ellipse 68% 65% at 50% 45%, black 15%, transparent 78%);
+  mask-image: radial-gradient(ellipse 68% 65% at 50% 45%, black 15%, transparent 78%);
+  animation: fx-floor-scroll 6s linear infinite;
+}
+
+@keyframes fx-floor-scroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 48px;
+  }
+}
+
+/* Animated SVG Constellation Draw */
+@keyframes svgConstellationPulse {
+  0%,
+  100% {
+    stroke-dashoffset: 260;
+    opacity: 0.14;
+  }
+  50% {
+    stroke-dashoffset: 0;
+    opacity: 0.45;
+  }
+}
+
+.svg-constellation-line {
+  stroke-dasharray: 260;
+  animation: svgConstellationPulse 14s ease-in-out infinite;
+}
+
+/* Animated SVG Aurora / Moonlight Wave */
+@keyframes svgAuroraWave {
+  0%,
+  100% {
+    transform: translate3d(-2%, 0, 0) scaleY(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(2%, -8px, 0) scaleY(1.06);
+    opacity: 0.42;
+  }
+}
+
+.svg-aurora-wave {
+  animation: svgAuroraWave 16s ease-in-out infinite;
+}

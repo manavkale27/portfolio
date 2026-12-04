@@ -1,6 +1,6 @@
 import { BrainCircuit, Code2, Palette, Sparkles, Trophy } from 'lucide-react';
 import { portfolioData, InterestItem } from '../data/portfolio';
-import { Reveal, SectionHeader, TechCard } from './MotionPrimitives';
+import { Reveal, ScrollSection, SectionHeader, TechCard } from './MotionPrimitives';
 
 const iconMap: Record<InterestItem['iconName'], typeof BrainCircuit> = {
   BrainCircuit,
@@ -12,7 +12,7 @@ const iconMap: Record<InterestItem['iconName'], typeof BrainCircuit> = {
 
 export function Interests() {
   return (
-    <section id="interests" className="relative py-16 sm:py-24 md:py-32 px-4 sm:px-6">
+    <ScrollSection id="interests" label="INTERESTS" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <SectionHeader
           eyebrow="Interests"
@@ -54,6 +54,6 @@ export function Interests() {
           })}
         </div>
       </div>
-    </section>
+    </ScrollSection>
   );
 }

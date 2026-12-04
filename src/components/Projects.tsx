@@ -1,13 +1,13 @@
 import { motion } from 'framer-motion';
 import { ExternalLink, FolderGit2, Layers } from 'lucide-react';
 import { portfolioData } from '../data/portfolio';
-import { Reveal, SectionHeader, TechCard } from './MotionPrimitives';
+import { Reveal, ScrollSection, SectionHeader, TechCard } from './MotionPrimitives';
 
 export function Projects() {
   const { projects } = portfolioData;
 
   return (
-    <section id="projects" className="relative py-16 sm:py-24 md:py-32 px-4 sm:px-6">
+    <ScrollSection id="projects" label="PROJECTS" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <SectionHeader
           eyebrow="Projects"
@@ -120,6 +120,6 @@ export function Projects() {
           </div>
         )}
       </div>
-    </section>
+    </ScrollSection>
   );
 }

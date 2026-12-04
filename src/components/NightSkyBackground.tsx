@@ -42,7 +42,6 @@ const SNOW_GLINTS = [
   { id: 6, bottom: '31%', left: '91%', delay: '2.9s', duration: '5.2s' },
 ];
 
-// Realistic multi-tiered conifer pine tree generator for crisp forest silhouettes
 interface PineSpec {
   x: number;
   height: number;
@@ -69,7 +68,6 @@ function buildPinePath(p: PineSpec, baseY: number): string {
   const parts: string[] = [];
   const halfW = p.width / 2;
 
-  // Build left side from peak down through layered pine boughs
   parts.push(`M ${p.x} ${topY}`);
   for (let t = 1; t <= p.tiers; t++) {
     const ratio = t / p.tiers;
@@ -85,7 +83,6 @@ function buildPinePath(p: PineSpec, baseY: number): string {
   parts.push(`L ${(p.x - halfW * 0.28).toFixed(1)} ${baseY}`);
   parts.push(`L ${(p.x + halfW * 0.28).toFixed(1)} ${baseY}`);
 
-  // Build right side back up through layered boughs (moonlit edge)
   for (let t = p.tiers; t >= 1; t--) {
     const ratio = t / p.tiers;
     const outerY = topY + p.height * ratio * 0.88;
@@ -106,49 +103,113 @@ const FORE_PINES_PATH = FORE_PINES.map((p) => buildPinePath(p, 228)).join(' ');
 
 export function NightSkyBackground() {
   const starLayerRef = useRef<HTMLDivElement>(null);
+  const svgSkyRef = useRef<HTMLDivElement>(null);
   const moonLayerRef = useRef<HTMLDivElement>(null);
   const mountainLayerRef = useRef<HTMLDivElement>(null);
   const midTreeLayerRef = useRef<HTMLDivElement>(null);
   const foreTreeLayerRef = useRef<HTMLDivElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let rafId = 0;
+    let targetMouseX = 0;
+    let targetMouseY = 0;
+    let currentMouseX = 0;
+    let currentMouseY = 0;
+    let targetSpotlightX = -600;
+    let targetSpotlightY = -600;
+    let currentSpotlightX = -600;
+    let currentSpotlightY = -600;
+    let hasMovedMouse = false;
+    let needsFrame = true;
 
-    const updateParallax = () => {
+    const applyTransforms = () => {
       const scrollY = window.scrollY || 0;
-      const starOffset = Math.min(scrollY * 0.04, 80);
-      const moonOffset = Math.min(scrollY * 0.025, 50);
-      const mountainOffset = Math.min(scrollY * 0.02, 42);
-      const midTreeOffset = Math.min(scrollY * 0.035, 68);
-      const foreTreeOffset = Math.min(scrollY * 0.055, 100);
+      const starScrollY = Math.min(scrollY * 0.04, 80);
+      const moonScrollY = Math.min(scrollY * 0.025, 50);
+      const mountainScrollY = Math.min(scrollY * 0.02, 42);
+      const midTreeScrollY = Math.min(scrollY * 0.035, 68);
+      const foreTreeScrollY = Math.min(scrollY * 0.055, 100);
+
+      // Smooth mouse-position 3D depth parallax offsets (px)
+      const mx = currentMouseX;
+      const my = currentMouseY;
 
       if (starLayerRef.current) {
-        starLayerRef.current.style.transform = `translate3d(0, -${starOffset}px, 0)`;
+        starLayerRef.current.style.transform = `translate3d(${(-mx * 8).toFixed(2)}px, ${(-starScrollY - my * 6).toFixed(2)}px, 0)`;
+      }
+      if (svgSkyRef.current) {
+        svgSkyRef.current.style.transform = `translate3d(${(-mx * 11).toFixed(2)}px, ${(-starScrollY * 0.8 - my * 8).toFixed(2)}px, 0)`;
       }
       if (moonLayerRef.current) {
-        moonLayerRef.current.style.transform = `translate3d(0, -${moonOffset}px, 0)`;
+        moonLayerRef.current.style.transform = `translate3d(${(-mx * 15).toFixed(2)}px, ${(-moonScrollY - my * 11).toFixed(2)}px, 0)`;
       }
       if (mountainLayerRef.current) {
-        mountainLayerRef.current.style.transform = `translate3d(0, ${mountainOffset}px, 0)`;
+        mountainLayerRef.current.style.transform = `translate3d(${(-mx * 18).toFixed(2)}px, ${(mountainScrollY - my * 8).toFixed(2)}px, 0)`;
       }
       if (midTreeLayerRef.current) {
-        midTreeLayerRef.current.style.transform = `translate3d(0, ${midTreeOffset}px, 0)`;
+        midTreeLayerRef.current.style.transform = `translate3d(${(-mx * 26).toFixed(2)}px, ${(midTreeScrollY - my * 10).toFixed(2)}px, 0)`;
       }
       if (foreTreeLayerRef.current) {
-        foreTreeLayerRef.current.style.transform = `translate3d(0, ${foreTreeOffset}px, 0)`;
+        foreTreeLayerRef.current.style.transform = `translate3d(${(-mx * 34).toFixed(2)}px, ${(foreTreeScrollY - my * 12).toFixed(2)}px, 0)`;
+      }
+      if (spotlightRef.current && hasMovedMouse) {
+        spotlightRef.current.style.transform = `translate3d(${(currentSpotlightX - 240).toFixed(1)}px, ${(currentSpotlightY - 240).toFixed(1)}px, 0)`;
+      }
+    };
+
+    const tick = () => {
+      currentMouseX += (targetMouseX - currentMouseX) * 0.08;
+      currentMouseY += (targetMouseY - currentMouseY) * 0.08;
+      currentSpotlightX += (targetSpotlightX - currentSpotlightX) * 0.1;
+      currentSpotlightY += (targetSpotlightY - currentSpotlightY) * 0.1;
+
+      applyTransforms();
+
+      const settled =
+        Math.abs(targetMouseX - currentMouseX) < 0.002 &&
+        Math.abs(targetMouseY - currentMouseY) < 0.002 &&
+        Math.abs(targetSpotlightX - currentSpotlightX) < 0.5 &&
+        Math.abs(targetSpotlightY - currentSpotlightY) < 0.5;
+
+      if (!settled) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        needsFrame = false;
+      }
+    };
+
+    const wake = () => {
+      if (!needsFrame) {
+        needsFrame = true;
+        rafId = requestAnimationFrame(tick);
       }
     };
 
     const handleScroll = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(updateParallax);
+      wake();
     };
 
-    updateParallax();
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      hasMovedMouse = true;
+      targetMouseX = e.clientX / window.innerWidth - 0.5;
+      targetMouseY = e.clientY / window.innerHeight - 0.5;
+      targetSpotlightX = e.clientX;
+      targetSpotlightY = e.clientY;
+      wake();
+    };
+
+    applyTransforms();
+    rafId = requestAnimationFrame(tick);
+
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('pointermove', handlePointerMove);
     };
   }, []);
 
@@ -167,8 +228,118 @@ export function NightSkyBackground() {
         }}
       />
 
+      {/* Mouse-position soft atmospheric spotlight (inspired by godHUBer Spotlight) */}
+      <div
+        ref={spotlightRef}
+        className="pointer-events-none fixed left-0 top-0 h-[480px] w-[480px] rounded-full will-change-transform hidden md:block"
+        style={{
+          transform: 'translate3d(-600px, -600px, 0)',
+          background:
+            'radial-gradient(circle, rgba(176, 196, 222, 0.08) 0%, rgba(255, 183, 3, 0.03) 35%, transparent 70%)',
+        }}
+      />
+
+      {/* Animated SVG Background Vector Layer: Constellations, Celestial Arcs & Aurora Waves */}
+      <div ref={svgSkyRef} className="absolute -inset-6 will-change-transform">
+        <svg
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          className="h-full w-full"
+        >
+          <defs>
+            <linearGradient id="svg-aurora-1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#778DA9" stopOpacity="0" />
+              <stop offset="40%" stopColor="#B0C4DE" stopOpacity="0.16" />
+              <stop offset="70%" stopColor="#FFB703" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#778DA9" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="svg-aurora-2" x1="100%" y1="0%" x2="0%" y2="0%">
+              <stop offset="0%" stopColor="#B0C4DE" stopOpacity="0" />
+              <stop offset="50%" stopColor="#E6F0FA" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#778DA9" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          {/* Animated SVG Aurora / Moonlight Wave Ribbons above the peaks */}
+          <path
+            className="svg-aurora-wave"
+            d="M-60,420 Q320,310 720,390 T1500,340 L1500,480 Q1120,440 720,490 T-60,500 Z"
+            fill="url(#svg-aurora-1)"
+          />
+          <path
+            className="svg-aurora-wave"
+            style={{ animationDelay: '-7s', animationDuration: '21s' }}
+            d="M-60,340 Q420,250 860,320 T1500,280 L1500,390 Q1050,350 640,400 T-60,410 Z"
+            fill="url(#svg-aurora-2)"
+          />
+
+          {/* Animated SVG Celestial Constellation Lines */}
+          <g fill="none" strokeWidth="1">
+            <path
+              className="svg-constellation-line"
+              stroke="rgba(176, 196, 222, 0.35)"
+              d="M160,150 L235,112 L318,144 L290,218 L204,205 Z"
+            />
+            <path
+              className="svg-constellation-line"
+              style={{ animationDelay: '-5s' }}
+              stroke="rgba(255, 183, 3, 0.28)"
+              d="M520,96 L608,136 L685,84 L742,148"
+            />
+            <path
+              className="svg-constellation-line"
+              style={{ animationDelay: '-9s' }}
+              stroke="rgba(176, 196, 222, 0.28)"
+              d="M910,220 L988,184 L1054,232 L1145,196"
+            />
+          </g>
+
+          {/* SVG Constellation Star Nodes with native SMIL gentle pulse */}
+          <g fill="#F8F9FA">
+            <circle cx="160" cy="150" r="2.2" opacity="0.65">
+              <animate attributeName="opacity" values="0.3;0.9;0.3" dur="4.2s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="235" cy="112" r="2.6" fill="#FFB703" opacity="0.75">
+              <animate attributeName="opacity" values="0.35;1;0.35" dur="5s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="318" cy="144" r="2" opacity="0.6">
+              <animate attributeName="opacity" values="0.25;0.85;0.25" dur="3.8s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="608" cy="136" r="2.4" fill="#FFB703" opacity="0.7">
+              <animate attributeName="opacity" values="0.3;0.95;0.3" dur="4.8s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="685" cy="84" r="2.2" opacity="0.7">
+              <animate attributeName="opacity" values="0.3;0.9;0.3" dur="5.4s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="988" cy="184" r="2.3" opacity="0.65">
+              <animate attributeName="opacity" values="0.25;0.85;0.25" dur="4.6s" repeatCount="indefinite" />
+            </circle>
+          </g>
+
+          {/* Animated SVG Orbit Arc sweeping softly behind the night sky */}
+          <circle
+            cx="720"
+            cy="460"
+            r="360"
+            fill="none"
+            stroke="rgba(176, 196, 222, 0.08)"
+            strokeWidth="1"
+            strokeDasharray="6 12"
+          >
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              from="0 720 460"
+              to="360 720 460"
+              dur="120s"
+              repeatCount="indefinite"
+            />
+          </circle>
+        </svg>
+      </div>
+
       {/* Twinkling starfield (~35 lightweight stars) */}
-      <div ref={starLayerRef} className="absolute inset-0 will-change-transform">
+      <div ref={starLayerRef} className="absolute -inset-4 will-change-transform">
         {STARS.map((star) =>
           star.isCross ? (
             <span
@@ -229,10 +400,7 @@ export function NightSkyBackground() {
         className="absolute right-[5%] top-[6%] sm:right-[10%] sm:top-[8%] will-change-transform"
       >
         <div className="animate-moon-float relative h-20 w-20 sm:h-36 sm:w-36">
-          {/* Vast atmospheric night-sky scattering bloom (zero blur filter) */}
           <div className="animate-moon-glow absolute -inset-40 sm:-inset-56 rounded-full bg-[radial-gradient(circle,rgba(248,249,250,0.22)_0%,rgba(214,230,248,0.12)_24%,rgba(148,176,212,0.05)_46%,transparent_72%)]" />
-
-          {/* Subtle breathing atmospheric ice-crystal lunar corona ring */}
           <div
             className="animate-moon-corona absolute -inset-24 sm:-inset-32 rounded-full"
             style={{
@@ -240,13 +408,10 @@ export function NightSkyBackground() {
                 'radial-gradient(circle, transparent 42%, rgba(226,238,252,0.09) 56%, rgba(176,196,222,0.12) 64%, rgba(255,215,130,0.04) 70%, transparent 78%)',
             }}
           />
-
-          {/* Glossy tight pearlescent bloom hugging the lunar rim */}
           <div className="absolute -inset-8 sm:-inset-10 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.45)_38%,rgba(235,244,255,0.22)_54%,rgba(176,196,222,0.06)_68%,transparent_76%)]" />
 
           <RealisticMoon />
 
-          {/* Delicate glossy specular rim highlight */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 rounded-full border border-white/35"
@@ -256,7 +421,6 @@ export function NightSkyBackground() {
             }}
           />
 
-          {/* Soft translucent cloud veil gliding calmly across the moon */}
           <div className="animate-moon-wisp pointer-events-none absolute -inset-x-10 top-[36%] h-10 bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(176,196,222,0.16)_0%,transparent_72%)]" />
         </div>
       </div>
@@ -273,14 +437,13 @@ export function NightSkyBackground() {
         }}
       />
 
-      {/* Sculpted 3D Himalayan Mountain Ranges with Shiny Moonlit Snow Slopes & Couloirs */}
+      {/* Sculpted 3D Himalayan Mountain Ranges with Shiny Moonlit Snow Slopes */}
       <div
         ref={mountainLayerRef}
-        className="absolute inset-x-0 bottom-0 h-[32vh] min-h-[200px] sm:h-[48vh] sm:min-h-[290px] will-change-transform"
+        className="absolute -inset-x-8 bottom-0 h-[32vh] min-h-[200px] sm:h-[48vh] sm:min-h-[290px] will-change-transform"
       >
         <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="h-full w-full">
           <defs>
-            {/* Dark rock shadow slope */}
             <linearGradient id="himalaya-rock-far" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#162B45" />
               <stop offset="100%" stopColor="#07101D" />
@@ -289,20 +452,17 @@ export function NightSkyBackground() {
               <stop offset="0%" stopColor="#0E1D31" />
               <stop offset="100%" stopColor="#050A14" />
             </linearGradient>
-            {/* Shiny moonlit snow face (illuminated from upper-right moon) */}
             <linearGradient id="himalaya-snow-bright" x1="100%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
               <stop offset="35%" stopColor="#E1ECF7" stopOpacity="0.82" />
               <stop offset="75%" stopColor="#8CA4C2" stopOpacity="0.32" />
               <stop offset="100%" stopColor="#13263E" stopOpacity="0" />
             </linearGradient>
-            {/* Secondary glacial ice sheen */}
             <linearGradient id="himalaya-snow-mid" x1="85%" y1="0%" x2="15%" y2="100%">
               <stop offset="0%" stopColor="#F1F6FC" stopOpacity="0.82" />
               <stop offset="50%" stopColor="#A6BDD6" stopOpacity="0.45" />
               <stop offset="100%" stopColor="#102034" stopOpacity="0.04" />
             </linearGradient>
-            {/* Alpine valley atmospheric haze */}
             <linearGradient id="valley-haze" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#778DA9" stopOpacity="0" />
               <stop offset="55%" stopColor="#778DA9" stopOpacity="0.16" />
@@ -310,82 +470,34 @@ export function NightSkyBackground() {
             </linearGradient>
           </defs>
 
-          {/* Far 8000m Himalayan Massif Silhouette */}
           <path
             fill="url(#himalaya-rock-far)"
             d="M0,420 L0,275 L48,238 L88,246 L142,188 L178,205 L218,154 L264,195 L312,118 L346,148 L385,134 L438,204 L486,162 L528,176 L588,92 L624,126 L662,110 L718,186 L765,148 L820,174 L884,74 L924,114 L962,98 L1018,178 L1076,138 L1128,162 L1196,86 L1244,128 L1288,116 L1346,184 L1396,152 L1440,178 L1440,420 Z"
           />
 
-          {/* Moonlit right snow faces & sharp ridge ribs on far massif */}
-          <polygon
-            fill="url(#himalaya-snow-mid)"
-            points="218,154 264,195 242,208 220,176 196,204 205,172"
-          />
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="312,118 368,168 348,180 318,144 294,186 286,156"
-          />
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="588,92 652,152 628,168 594,128 564,174 552,140"
-          />
-          <polygon
-            fill="url(#himalaya-snow-mid)"
-            points="662,110 718,186 686,192 656,142 638,166"
-          />
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="884,74 956,142 924,162 886,112 856,168 840,132"
-          />
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="962,98 1018,178 984,182 954,134 934,158"
-          />
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="1196,86 1268,154 1236,168 1198,122 1168,170 1152,138"
-          />
+          <polygon fill="url(#himalaya-snow-mid)" points="218,154 264,195 242,208 220,176 196,204 205,172" />
+          <polygon fill="url(#himalaya-snow-bright)" points="312,118 368,168 348,180 318,144 294,186 286,156" />
+          <polygon fill="url(#himalaya-snow-bright)" points="588,92 652,152 628,168 594,128 564,174 552,140" />
+          <polygon fill="url(#himalaya-snow-mid)" points="662,110 718,186 686,192 656,142 638,166" />
+          <polygon fill="url(#himalaya-snow-bright)" points="884,74 956,142 924,162 886,112 856,168 840,132" />
+          <polygon fill="url(#himalaya-snow-bright)" points="962,98 1018,178 984,182 954,134 934,158" />
+          <polygon fill="url(#himalaya-snow-bright)" points="1196,86 1268,154 1236,168 1198,122 1168,170 1152,138" />
 
-          {/* Subtle valley mist separating far massif from foreground ridge */}
           <rect x="0" y="170" width="1440" height="140" fill="url(#valley-haze)" />
 
-          {/* Foreground Sculpted Himalayan Ridge */}
           <path
             fill="url(#himalaya-rock-near)"
             d="M0,420 L0,305 L65,260 L118,274 L176,202 L222,232 L274,192 L344,258 L412,212 L478,244 L548,168 L602,216 L660,188 L732,254 L806,214 L872,248 L952,156 L1006,208 L1068,178 L1144,250 L1218,202 L1286,238 L1356,174 L1412,218 L1440,206 L1440,420 Z"
           />
 
-          {/* Shiny moonlit snow cornices & steep sunlit ridges on foreground peaks */}
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="176,202 232,248 206,258 178,226 154,258 142,238"
-          />
-          <polygon
-            fill="url(#himalaya-snow-mid)"
-            points="274,192 344,258 312,262 276,222 252,252"
-          />
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="548,168 622,232 592,244 552,198 522,242 504,216"
-          />
-          <polygon
-            fill="url(#himalaya-snow-mid)"
-            points="660,188 732,254 696,258 658,218 632,244"
-          />
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="952,156 1028,224 994,238 954,188 920,236 902,206"
-          />
-          <polygon
-            fill="url(#himalaya-snow-mid)"
-            points="1068,178 1144,250 1106,254 1066,212 1038,238"
-          />
-          <polygon
-            fill="url(#himalaya-snow-bright)"
-            points="1356,174 1422,228 1392,240 1358,202 1326,240 1310,214"
-          />
+          <polygon fill="url(#himalaya-snow-bright)" points="176,202 232,248 206,258 178,226 154,258 142,238" />
+          <polygon fill="url(#himalaya-snow-mid)" points="274,192 344,258 312,262 276,222 252,252" />
+          <polygon fill="url(#himalaya-snow-bright)" points="548,168 622,232 592,244 552,198 522,242 504,216" />
+          <polygon fill="url(#himalaya-snow-mid)" points="660,188 732,254 696,258 658,218 632,244" />
+          <polygon fill="url(#himalaya-snow-bright)" points="952,156 1028,224 994,238 954,188 920,236 902,206" />
+          <polygon fill="url(#himalaya-snow-mid)" points="1068,178 1144,250 1106,254 1066,212 1038,238" />
+          <polygon fill="url(#himalaya-snow-bright)" points="1356,174 1422,228 1392,240 1358,202 1326,240 1310,214" />
 
-          {/* Fine shimmering ridge highlight lines */}
           <path
             fill="none"
             stroke="rgba(255,255,255,0.45)"
@@ -394,7 +506,6 @@ export function NightSkyBackground() {
           />
         </svg>
 
-        {/* Tiny crystalline ice glints along snow peaks */}
         {SNOW_GLINTS.map((g) => (
           <span
             key={g.id}
@@ -414,10 +525,10 @@ export function NightSkyBackground() {
       {/* Low-lying drifting mist layer */}
       <div className="animate-mist absolute -left-1/4 bottom-[7vh] h-48 w-[150%] bg-[radial-gradient(ellipse_60%_55%_at_50%_60%,rgba(119,141,169,0.14)_0%,transparent_72%)]" />
 
-      {/* Midground Multi-Tiered Pine Forest with Moonlit Silver Rim */}
+      {/* Midground Multi-Tiered Pine Forest */}
       <div
         ref={midTreeLayerRef}
-        className="absolute inset-x-0 bottom-0 h-[21vh] min-h-[140px] sm:h-[28vh] sm:min-h-[190px] will-change-transform"
+        className="absolute -inset-x-10 bottom-0 h-[21vh] min-h-[140px] sm:h-[28vh] sm:min-h-[190px] will-change-transform"
       >
         <svg viewBox="0 0 1440 260" preserveAspectRatio="none" className="h-full w-full">
           <rect x="0" y="218" width="1440" height="45" fill="#06101E" />
@@ -430,10 +541,10 @@ export function NightSkyBackground() {
         </svg>
       </div>
 
-      {/* Foreground Tall Tiered Pines with Subtle Amber/Silver Sheen & Roaming Fireflies */}
+      {/* Foreground Tall Tiered Pines & Roaming Fireflies */}
       <div
         ref={foreTreeLayerRef}
-        className="absolute inset-x-0 -bottom-4 h-[19vh] min-h-[125px] sm:h-[25vh] sm:min-h-[165px] will-change-transform"
+        className="absolute -inset-x-12 -bottom-4 h-[19vh] min-h-[125px] sm:h-[25vh] sm:min-h-[165px] will-change-transform"
       >
         <svg viewBox="0 0 1440 240" preserveAspectRatio="none" className="h-full w-full">
           <rect x="0" y="205" width="1440" height="40" fill="#030710" />
@@ -445,7 +556,6 @@ export function NightSkyBackground() {
           />
         </svg>
 
-        {/* Roaming glowing forest insects / fireflies drifting organically around trees */}
         <ForestFireflies />
       </div>
     </div>

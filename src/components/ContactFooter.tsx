@@ -1,6 +1,6 @@
 import { ArrowUpRight, Github, Globe, Linkedin, Mail } from 'lucide-react';
 import { portfolioData, SocialLink } from '../data/portfolio';
-import { Reveal, SectionHeader, TechCard } from './MotionPrimitives';
+import { Reveal, ScrollSection, SectionHeader, TechCard } from './MotionPrimitives';
 
 function getSocialIcon(platform: SocialLink['platform']) {
   switch (platform) {
@@ -19,7 +19,7 @@ function getSocialIcon(platform: SocialLink['platform']) {
 export function ContactFooter() {
   return (
     <>
-      <section id="contact" className="relative py-16 sm:py-24 md:py-32 px-4 sm:px-6">
+      <ScrollSection id="contact" label="CONTACT" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6">
         <div className="mx-auto max-w-6xl">
           <SectionHeader
             eyebrow="Contact"
@@ -63,7 +63,7 @@ export function ContactFooter() {
             })}
           </div>
         </div>
-      </section>
+      </ScrollSection>
 
       <footer className="border-t border-slate-300/15 bg-[#050A14]/90 pt-8 pb-24 md:pb-8 px-4 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left text-xs text-[#B0C4DE]/80">

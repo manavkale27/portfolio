@@ -1,6 +1,6 @@
 import { Award, Medal, Palette, PenTool } from 'lucide-react';
 import { portfolioData, AchievementItem } from '../data/portfolio';
-import { Reveal, SectionHeader, TechCard } from './MotionPrimitives';
+import { Reveal, ScrollSection, SectionHeader, TechCard } from './MotionPrimitives';
 
 function getAchievementIcon(id: AchievementItem['id']) {
   switch (id) {
@@ -18,7 +18,7 @@ function getAchievementIcon(id: AchievementItem['id']) {
 
 export function Achievements() {
   return (
-    <section id="achievements" className="relative py-16 sm:py-24 md:py-32 px-4 sm:px-6">
+    <ScrollSection id="achievements" label="ACHIEVEMENTS" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <SectionHeader
           eyebrow="Achievements"
@@ -64,6 +64,6 @@ export function Achievements() {
           })}
         </div>
       </div>
-    </section>
+    </ScrollSection>
   );
 }

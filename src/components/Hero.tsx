@@ -1,14 +1,44 @@
-import { motion } from 'framer-motion';
+import React from 'react';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { portfolioData } from '../data/portfolio';
 import { MagneticButton } from './MotionPrimitives';
 
 export function Hero() {
+  const px = useMotionValue(0.5);
+  const py = useMotionValue(0.5);
+
+  const springOpts = { stiffness: 160, damping: 24, mass: 0.6 };
+  const tiltX = useSpring(useTransform(py, [0, 1], [6, -6]), springOpts);
+  const tiltY = useSpring(useTransform(px, [0, 1], [-8, 8]), springOpts);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - rect.left) / rect.width);
+    py.set((e.clientY - rect.top) / rect.height);
+  };
+
+  const handlePointerLeave = () => {
+    px.set(0.5);
+    py.set(0.5);
+  };
+
   return (
     <section
       id="hero"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       className="relative flex min-h-[100dvh] sm:min-h-screen flex-col items-center justify-center overflow-hidden px-4 sm:px-6 pt-24 pb-20 sm:pb-16"
     >
+      {/* 3D Perspective Grid Floor (inspired by godHUBer PerspectiveFloor) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] overflow-hidden [perspective:440px]"
+      >
+        <div className="fx-floor absolute -left-1/2 top-0 h-[180%] w-[200%]" />
+      </div>
+
       {/* Celestial Moon-Interface Orbital Rings */}
       <motion.div
         aria-hidden="true"
@@ -34,7 +64,15 @@ export function Hero() {
         className="pointer-events-none absolute h-64 w-64 sm:h-96 sm:w-96 rounded-full bg-[radial-gradient(circle,rgba(248,249,250,0.12)_0%,rgba(176,196,222,0.06)_42%,transparent_72%)]"
       />
 
-      <div className="relative z-10 mx-auto max-w-5xl text-center">
+      <motion.div
+        style={{
+          rotateX: tiltX,
+          rotateY: tiltY,
+          transformPerspective: 1100,
+          transformStyle: 'preserve-3d',
+        }}
+        className="relative z-10 mx-auto max-w-5xl text-center"
+      >
         {/* Lunar Interface Status Pill */}
         <motion.div
           initial={{ opacity: 0, y: -16 }}
@@ -42,7 +80,6 @@ export function Hero() {
           transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
           className="mb-8 inline-flex items-center gap-3 rounded-full border border-slate-300/20 bg-[#0D1B2A]/88 px-4 py-1.5 text-xs font-medium tracking-[0.14em] text-[#B0C4DE] uppercase"
         >
-          {/* Mini glowing full-moon phase indicator */}
           <span className="relative flex h-3 w-3 items-center justify-center">
             <span className="absolute inset-0 rounded-full bg-[#F8F9FA]/40 animate-ping" />
             <span className="h-2.5 w-2.5 rounded-full bg-[radial-gradient(circle_at_35%_35%,#FFFFFF_0%,#B0C4DE_75%,#6D839E_100%)]" />
@@ -61,7 +98,6 @@ export function Hero() {
           transition={{ duration: 0.95, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
           className="relative inline-block"
         >
-          {/* Subtle HUD brackets framing MANAV KALE */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute -top-2.5 -left-3 sm:-top-3 sm:-left-7 h-4 w-4 sm:h-5 sm:w-5 border-t border-l border-[#B0C4DE]/40"
@@ -91,7 +127,6 @@ export function Hero() {
             <span className="text-gradient-moon">KALE</span>
           </h1>
 
-          {/* Moon-interface subtle degree / phase arc bar */}
           <div className="mx-auto mt-4 flex max-w-xs items-center justify-center gap-3 text-[10px] uppercase tracking-[0.26em] text-[#B0C4DE]/65">
             <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#B0C4DE]/40" />
             <span className="text-[#FFB703]/90">00° FULL MOON</span>
@@ -123,7 +158,7 @@ export function Hero() {
             <ArrowUpRight className="h-4 w-4 text-[#FFB703]" />
           </MagneticButton>
         </motion.div>
-      </div>
+      </motion.div>
 
       {/* Animated scroll indicator */}
       <motion.a

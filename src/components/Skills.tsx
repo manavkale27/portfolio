@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Code2, Database, FileCode2, Terminal } from 'lucide-react';
 import { portfolioData, SkillItem } from '../data/portfolio';
-import { Reveal, SectionHeader, TechCard } from './MotionPrimitives';
+import { Reveal, ScrollSection, SectionHeader, TechCard } from './MotionPrimitives';
 
 type SkillFilter = 'All' | SkillItem['category'];
 const FILTERS: SkillFilter[] = ['All', 'Language', 'Web & Markup', 'Database'];
@@ -28,7 +28,7 @@ export function Skills() {
       : portfolioData.skills.filter((s) => s.category === filter);
 
   return (
-    <section id="skills" className="relative py-16 sm:py-24 md:py-32 px-4 sm:px-6">
+    <ScrollSection id="skills" label="SKILLS" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-9 sm:mb-12 md:mb-16">
           <div className="[&>div]:mb-0">
@@ -115,6 +115,6 @@ export function Skills() {
           })}
         </motion.div>
       </div>
-    </section>
+    </ScrollSection>
   );
 }

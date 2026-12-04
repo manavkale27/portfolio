@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { GraduationCap } from 'lucide-react';
 import { portfolioData } from '../data/portfolio';
-import { Reveal, SectionHeader, TechCard } from './MotionPrimitives';
+import { Reveal, ScrollSection, SectionHeader, TechCard } from './MotionPrimitives';
 
 export function Education() {
   const [activeId, setActiveId] = useState<string>(portfolioData.education[0].id);
@@ -19,7 +19,7 @@ export function Education() {
   });
 
   return (
-    <section id="education" className="relative py-16 sm:py-24 md:py-32 px-4 sm:px-6">
+    <ScrollSection id="education" label="EDUCATION" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <SectionHeader
           eyebrow="Education"
@@ -98,6 +98,6 @@ export function Education() {
           })}
         </div>
       </div>
-    </section>
+    </ScrollSection>
   );
 }

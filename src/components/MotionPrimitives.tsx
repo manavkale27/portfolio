@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 
 interface RevealProps {
   children: React.ReactNode;
@@ -9,6 +16,10 @@ interface RevealProps {
   direction?: 'up' | 'left' | 'right' | 'scale';
 }
 
+/**
+ * 3D flip-up + directional slide entrance (inspired by godHUBer Reveal3D),
+ * using IntersectionObserver that unobserves immediately and clears will-change.
+ */
 export function Reveal({
   children,
   delay = 0,
@@ -44,14 +55,19 @@ export function Reveal({
   const hOffset = isSmallScreen ? 16 : 32;
   const vOffset = isSmallScreen ? 14 : yOffset;
 
-  const hiddenTransform =
-    direction === 'left'
+  const hiddenTransform = isSmallScreen
+    ? direction === 'left'
       ? `translate3d(-${hOffset}px, 0, 0)`
       : direction === 'right'
         ? `translate3d(${hOffset}px, 0, 0)`
+        : `translate3d(0, ${vOffset}px, 0)`
+    : direction === 'left'
+      ? `perspective(1000px) translate3d(-${hOffset}px, 0, 0) rotateY(10deg)`
+      : direction === 'right'
+        ? `perspective(1000px) translate3d(${hOffset}px, 0, 0) rotateY(-10deg)`
         : direction === 'scale'
-          ? 'translate3d(0, 14px, 0) scale(0.96)'
-          : `translate3d(0, ${vOffset}px, 0)`;
+          ? 'perspective(1000px) translate3d(0, 16px, 0) rotateX(-16deg) scale(0.95)'
+          : `perspective(1000px) translate3d(0, ${vOffset}px, 0) rotateX(-16deg)`;
 
   return (
     <div
@@ -59,9 +75,12 @@ export function Reveal({
       onTransitionEnd={() => setSettled(true)}
       style={{
         opacity: visible ? 1 : 0,
-        transform: visible ? 'translate3d(0, 0, 0) scale(1)' : hiddenTransform,
+        transform: visible
+          ? 'perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) scale(1)'
+          : hiddenTransform,
+        transformOrigin: '50% 100%',
         transitionProperty: 'transform, opacity',
-        transitionDuration: isSmallScreen ? '520ms' : '680ms',
+        transitionDuration: isSmallScreen ? '520ms' : '740ms',
         transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
         transitionDelay: `${Math.round((isSmallScreen ? delay * 0.45 : delay * 0.7) * 1000)}ms`,
         willChange: settled ? 'auto' : 'transform, opacity',
@@ -70,6 +89,58 @@ export function Reveal({
     >
       {children}
     </div>
+  );
+}
+
+interface ScrollSectionProps {
+  id: string;
+  label?: string;
+  className?: string;
+  children: React.ReactNode;
+}
+
+/**
+ * Unfolds a section in 3D perspective on scroll with a giant drifting
+ * editorial watermark behind it (inspired by godHUBer ScrollSection).
+ */
+export function ScrollSection({ id, label, className = '', children }: ScrollSectionProps) {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start end', 'end start'],
+  });
+  const p = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 });
+
+  const rotateX = useTransform(p, [0, 0.34], [10, 0]);
+  const scale = useTransform(p, [0, 0.34], [0.96, 1]);
+  const labelX = useTransform(p, [0, 1], [-120, 120]);
+
+  return (
+    <section
+      ref={ref}
+      id={id}
+      style={{ perspective: 1200 }}
+      className={`relative ${className}`}
+    >
+      {label && (
+        <motion.span
+          aria-hidden="true"
+          style={{ x: labelX }}
+          className="pointer-events-none absolute top-10 sm:top-14 left-0 -z-10 select-none whitespace-nowrap font-display text-[clamp(3rem,14vw,11rem)] font-bold uppercase leading-none tracking-[-0.04em] text-[#B0C4DE]/[0.035]"
+        >
+          {label}
+        </motion.span>
+      )}
+      <motion.div
+        style={{
+          rotateX,
+          scale,
+          transformOrigin: '50% 0%',
+        }}
+      >
+        {children}
+      </motion.div>
+    </section>
   );
 }
 
@@ -140,32 +211,58 @@ export function SectionHeader({
 interface TechCardProps {
   children: React.ReactNode;
   className?: string;
+  maxTilt?: number;
 }
 
-export function TechCard({ children, className = '' }: TechCardProps) {
-  const spotlightRef = useRef<HTMLDivElement>(null);
+/**
+ * 3D mouse-tilting glass card with pointer-tracking lunar/amber glare
+ * (inspired by godHUBer TiltCard). Zero React re-renders on mouse move.
+ */
+export function TechCard({ children, className = '', maxTilt = 6.5 }: TechCardProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const px = useMotionValue(0.5);
+  const py = useMotionValue(0.5);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const spot = spotlightRef.current;
-    if (!spot) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    spot.style.background = `radial-gradient(280px circle at ${x}px ${y}px, rgba(255, 183, 3, 0.12), rgba(176, 196, 222, 0.06) 45%, transparent 75%)`;
+  const springOpts = { stiffness: 220, damping: 22, mass: 0.55 };
+  const rotateX = useSpring(useTransform(py, [0, 1], [maxTilt, -maxTilt]), springOpts);
+  const rotateY = useSpring(useTransform(px, [0, 1], [-maxTilt, maxTilt]), springOpts);
+
+  const glareX = useTransform(px, (v) => `${v * 100}%`);
+  const glareY = useTransform(py, (v) => `${v * 100}%`);
+  const glareBackground = useMotionTemplate`radial-gradient(280px circle at ${glareX} ${glareY}, rgba(255, 183, 3, 0.14), rgba(248, 249, 250, 0.08) 40%, transparent 72%)`;
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    px.set((e.clientX - rect.left) / rect.width);
+    py.set((e.clientY - rect.top) / rect.height);
+  };
+
+  const handlePointerLeave = () => {
+    px.set(0.5);
+    py.set(0.5);
   };
 
   return (
     <motion.div
-      onMouseMove={handleMouseMove}
-      whileHover={{ y: -6, scale: 1.012 }}
+      ref={ref}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      whileHover={{ y: -6 }}
       whileTap={{ scale: 0.985 }}
+      style={{
+        rotateX,
+        rotateY,
+        transformPerspective: 900,
+        transformStyle: 'preserve-3d',
+      }}
       transition={{ type: 'spring', stiffness: 260, damping: 22 }}
       className={`group relative overflow-hidden rounded-2xl bg-[#0D1B2A]/88 border border-slate-300/15 shadow-[0_8px_30px_rgba(3,7,15,0.45)] transition-colors duration-300 hover:border-[#FFB703]/55 active:border-[#FFB703]/55 ${className}`}
     >
-      {/* Interactive pointer-tracking moonlight/amber spotlight (zero re-render) */}
-      <div
-        ref={spotlightRef}
+      {/* Interactive pointer-tracking moonlight/amber glare */}
+      <motion.div
         aria-hidden="true"
+        style={{ background: glareBackground }}
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
       />
 
