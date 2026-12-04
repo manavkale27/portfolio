@@ -53,9 +53,24 @@ export function CustomCursor() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const dpr = 1;
     let width = window.innerWidth;
     let height = window.innerHeight;
+
+    // Pre-cache star glow sprite once instead of allocating radial gradients every frame
+    const glowSprite = document.createElement('canvas');
+    glowSprite.width = 44;
+    glowSprite.height = 44;
+    const gctx = glowSprite.getContext('2d');
+    if (gctx) {
+      const grad = gctx.createRadialGradient(22, 22, 0.5, 22, 22, 22);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      grad.addColorStop(0.28, 'rgba(220, 235, 250, 0.42)');
+      grad.addColorStop(0.6, 'rgba(255, 183, 3, 0.14)');
+      grad.addColorStop(1, 'rgba(255, 183, 3, 0)');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, 44, 44);
+    }
 
     const resize = () => {
       width = window.innerWidth;
@@ -96,8 +111,10 @@ export function CustomCursor() {
       speedMax: number,
       outDuration: number
     ) => {
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const allowed = Math.max(0, 28 - homingSparks.length);
+      const actual = Math.min(count, allowed);
+      for (let i = 0; i < actual; i++) {
+        const angle = (Math.PI * 2 * i) / Math.max(1, actual) + (Math.random() - 0.5) * 0.4;
         const speed = speedMin + Math.random() * (speedMax - speedMin);
         homingSparks.push({
           x,
@@ -148,25 +165,29 @@ export function CustomCursor() {
         // Hold Release BLAST -> sparkles scatter and smoothly follow & regain to moving star
         const power = 0.55 + charge * 0.95;
         playEtherealChime(1046.5, 0.45, 0.045);
-        shockwaves.push({
-          x: starX,
-          y: starY,
-          r: 6,
-          maxR: 105 + charge * 135,
-          alpha: 0.9,
-        });
-        spawnHomingBurst(starX, starY, 32, 4.2 * power, 11.5 * power, 26);
+        if (shockwaves.length < 4) {
+          shockwaves.push({
+            x: starX,
+            y: starY,
+            r: 6,
+            maxR: 105 + charge * 135,
+            alpha: 0.9,
+          });
+        }
+        spawnHomingBurst(starX, starY, 24, 4.2 * power, 11.5 * power, 26);
         coreOpacity = 0.25;
       } else {
         // Quick Click -> gentle spread and smooth homing regain following cursor
         playEtherealChime(880.0, 0.25, 0.03);
-        shockwaves.push({
-          x: starX,
-          y: starY,
-          r: 4,
-          maxR: 46,
-          alpha: 0.55,
-        });
+        if (shockwaves.length < 4) {
+          shockwaves.push({
+            x: starX,
+            y: starY,
+            r: 4,
+            maxR: 46,
+            alpha: 0.55,
+          });
+        }
         spawnHomingBurst(starX, starY, 14, 2.4, 4.8, 14);
         coreOpacity = 0.5;
       }
@@ -180,11 +201,26 @@ export function CustomCursor() {
       ctx.clearRect(0, 0, width, height);
     };
 
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        running = false;
+        cancelAnimationFrame(rafId);
+        visible = false;
+        isPointerDown = false;
+        charge = 0;
+        canvas.width = 0;
+        canvas.height = 0;
+      } else {
+        resize();
+      }
+    };
+
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('pointerup', handlePointerUp, { passive: true });
     document.addEventListener('mouseleave', handleLeave);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     let rafId = 0;
     let running = false;
@@ -192,6 +228,8 @@ export function CustomCursor() {
     let idleTicks = 0;
 
     const ensureRunning = () => {
+      if (document.hidden) return;
+      if (canvas.width === 0) resize();
       idleTicks = 0;
       if (!running) {
         running = true;
@@ -275,9 +313,9 @@ export function CustomCursor() {
         // Smoothly regain core glow as sparkles return
         coreOpacity += (1 - coreOpacity) * 0.065;
 
-        // Record ribbon nodes for continuous shooting-star light streak
+        // Record ribbon nodes (capped at 14 for minimal GC)
         ribbon.push({ x: starX, y: starY, life: 1 });
-        if (ribbon.length > 22) ribbon.shift();
+        if (ribbon.length > 14) ribbon.shift();
         for (let i = 0; i < ribbon.length; i++) {
           ribbon[i].life -= 0.055;
         }
@@ -309,9 +347,9 @@ export function CustomCursor() {
           }
         }
 
-        // Spawn tiny shiny micro-sparkles along the shooting star wake
-        if (speed > 0.5 && !isPointerDown) {
-          const count = speed > 12 ? 3 : 2;
+        // Spawn tiny shiny micro-sparkles along the shooting star wake (capped at 22)
+        if (speed > 0.5 && !isPointerDown && dust.length < 22) {
+          const count = speed > 12 ? 2 : 1;
           for (let i = 0; i < count; i++) {
             dust.push({
               x: starX + (Math.random() - 0.5) * 3,
@@ -323,7 +361,7 @@ export function CustomCursor() {
               color: Math.random() > 0.3 ? '#FFFFFF' : '#FFE599',
             });
           }
-        } else if (isPointerDown && charge > 0.05) {
+        } else if (isPointerDown && charge > 0.05 && dust.length < 22) {
           // Charging inward tiny light wisps while holding
           if (Math.random() < 0.8) {
             const angle = Math.random() * Math.PI * 2;
@@ -403,23 +441,15 @@ export function CustomCursor() {
             ? 1.22
             : 1;
 
-        const coreGlow = ctx.createRadialGradient(
-          headX,
-          headY,
-          0.5,
-          headX,
-          headY,
-          20 * baseScale
+        const glowDiameter = 40 * baseScale;
+        ctx.globalAlpha = coreOpacity;
+        ctx.drawImage(
+          glowSprite,
+          headX - glowDiameter / 2,
+          headY - glowDiameter / 2,
+          glowDiameter,
+          glowDiameter
         );
-        coreGlow.addColorStop(0, `rgba(255, 255, 255, ${0.85 * coreOpacity})`);
-        coreGlow.addColorStop(0.28, `rgba(220, 235, 250, ${0.42 * coreOpacity})`);
-        coreGlow.addColorStop(0.6, `rgba(255, 183, 3, ${0.14 * coreOpacity})`);
-        coreGlow.addColorStop(1, 'rgba(255, 183, 3, 0)');
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = coreGlow;
-        ctx.beginPath();
-        ctx.arc(headX, headY, 20 * baseScale, 0, Math.PI * 2);
-        ctx.fill();
 
         const rot = speed > 1.5 && !isPointerDown ? Math.atan2(vy, vx) : time * 0.45;
         drawLightStar(
@@ -534,7 +564,7 @@ export function CustomCursor() {
         idleTicks++;
       }
 
-      if (visible && idleTicks < 24) {
+      if (visible && !document.hidden && idleTicks < 24) {
         rafId = requestAnimationFrame(tick);
       } else {
         running = false;
@@ -548,6 +578,11 @@ export function CustomCursor() {
       window.removeEventListener('pointerdown', onDownWake);
       window.removeEventListener('pointerup', onUpWake);
       document.removeEventListener('mouseleave', handleLeave);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      canvas.width = 0;
+      canvas.height = 0;
+      glowSprite.width = 0;
+      glowSprite.height = 0;
     };
   }, []);
 

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { LayoutGroup } from 'framer-motion';
-import Lenis from 'lenis';
 import { CinematicIntro } from './components/CinematicIntro';
 import { CustomCursor } from './components/CustomCursor';
 import { HighTechHUD } from './components/HighTechHUD';
 import { MobileDock } from './components/MobileDock';
 import { NightSkyBackground } from './components/NightSkyBackground';
+import { Constellation } from './components/Constellation';
 import { TouchParticleField } from './components/TouchParticleField';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -26,20 +26,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const lenis = new Lenis({
-      lerp: 0.14,
-      smoothWheel: true,
-      wheelMultiplier: 1.05,
-    });
-
-    let rafId = 0;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-
-    // Smooth anchor link navigation via Lenis
+    // Native compositor scrolling for wheel/trackpad; smooth scroll on anchor links only
     const handleAnchorClick = (e: MouseEvent) => {
       const anchor = (e.target as HTMLElement | null)?.closest('a[href^="#"]');
       if (!anchor) return;
@@ -48,22 +35,18 @@ export function App() {
       const targetEl = document.querySelector(href);
       if (targetEl instanceof HTMLElement) {
         e.preventDefault();
-        lenis.scrollTo(targetEl, { duration: 1.25 });
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     };
 
     document.addEventListener('click', handleAnchorClick);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      document.removeEventListener('click', handleAnchorClick);
-      lenis.destroy();
-    };
+    return () => document.removeEventListener('click', handleAnchorClick);
   }, []);
 
   return (
     <div className="relative min-h-screen bg-[#050A14] text-[#B0C4DE] overflow-x-hidden">
       <NightSkyBackground />
+      <Constellation />
       <TouchParticleField />
       <HighTechHUD />
       <CustomCursor />

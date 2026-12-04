@@ -16,7 +16,7 @@
   h3,
   h4,
   .font-display {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-family: 'Clash Display', 'Space Grotesk', system-ui, sans-serif;
     color: #F8F9FA;
   }
 
@@ -174,62 +174,35 @@
   animation: moonCorona 11s ease-in-out infinite;
 }
 
-/* 3D Perspective Grid Floor (inspired by godHUBer fx-floor) */
+/* 3D Perspective Grid Floor (pure GPU translate3d, zero background-position CPU repaint) */
 .fx-floor {
   background-image:
     linear-gradient(to right, rgba(176, 196, 222, 0.14) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(176, 196, 222, 0.14) 1px, transparent 1px);
   background-size: 48px 48px;
-  transform: rotateX(66deg);
   transform-origin: 50% 0;
-  opacity: 0.42;
+  opacity: 0.38;
   -webkit-mask-image: radial-gradient(ellipse 68% 65% at 50% 45%, black 15%, transparent 78%);
   mask-image: radial-gradient(ellipse 68% 65% at 50% 45%, black 15%, transparent 78%);
-  animation: fx-floor-scroll 6s linear infinite;
+  animation: fx-floor-scroll 4s linear infinite;
 }
 
 @keyframes fx-floor-scroll {
   from {
-    background-position: 0 0;
+    transform: rotateX(66deg) translate3d(0, 0, 0);
   }
   to {
-    background-position: 0 48px;
+    transform: rotateX(66deg) translate3d(0, 48px, 0);
   }
 }
 
-/* Animated SVG Constellation Draw */
-@keyframes svgConstellationPulse {
-  0%,
-  100% {
-    stroke-dashoffset: 260;
-    opacity: 0.14;
-  }
-  50% {
-    stroke-dashoffset: 0;
-    opacity: 0.45;
-  }
-}
-
+/* Static SVG Constellation & Aurora (zero per-frame stroke-dashoffset/transform CPU repaint) */
 .svg-constellation-line {
-  stroke-dasharray: 260;
-  animation: svgConstellationPulse 14s ease-in-out infinite;
-}
-
-/* Animated SVG Aurora / Moonlight Wave */
-@keyframes svgAuroraWave {
-  0%,
-  100% {
-    transform: translate3d(-2%, 0, 0) scaleY(1);
-    opacity: 0.22;
-  }
-  50% {
-    transform: translate3d(2%, -8px, 0) scaleY(1.06);
-    opacity: 0.42;
-  }
+  opacity: 0.28;
 }
 
 .svg-aurora-wave {
-  animation: svgAuroraWave 16s ease-in-out infinite;
+  opacity: 0.28;
 }
 
 /* Realistic Lighthouse Fresnel Lens Sweep & Spark Flash */
@@ -282,4 +255,389 @@
 
 .animate-lighthouse-flare {
   animation: lighthouseFlarePulse 9s ease-in-out infinite;
+}
+
+/* ---- Experimental 3D & Kinetic Additions (inspired by godHUBer/test) ---- */
+
+/* Mouse-steered 3D Orbital Astrolabe */
+.orbital-scene {
+  position: absolute;
+  width: min(91vw, 73vh, 720px);
+  aspect-ratio: 1;
+  perspective: 1100px;
+  pointer-events: none;
+}
+.orbital-space {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg));
+  transition: transform 650ms cubic-bezier(.16, 1, .3, 1);
+}
+.orbital-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #b0c4de44 0deg .32deg, transparent .32deg 5deg);
+  -webkit-mask-image: radial-gradient(circle closest-side, transparent 94%, black 95% 99%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, transparent 94%, black 95% 99%, transparent 100%);
+  transform: translateZ(-50px);
+}
+.orbital-plane {
+  position: absolute;
+  inset: calc((100% - var(--size)) / 2);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  color: #b0c4de;
+}
+.orbital-plane:nth-child(odd) {
+  color: #ffb703;
+}
+.orbital-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: color-mix(in srgb, currentColor 70%, transparent);
+  animation: orbital-spin var(--period) linear var(--phase) infinite;
+}
+.orbital-track span {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 6px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 14px 2px currentColor;
+  transform: translate(-50%, -50%);
+}
+@keyframes orbital-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Rolling 3D Text Reveal */
+.text-roll {
+  clip-path: inset(0 -0.2em 100%);
+  transition: clip-path 720ms cubic-bezier(.22, 1, .36, 1);
+}
+.text-roll-content {
+  transform: perspective(700px) translateY(0.8em) rotateX(-48deg);
+  transform-origin: center top;
+  opacity: 0;
+  transition: transform 720ms cubic-bezier(.22, 1, .36, 1), opacity 380ms ease-out;
+  transition-delay: inherit;
+}
+.text-roll[data-revealed='true'] {
+  clip-path: inset(-0.2em);
+}
+.text-roll[data-revealed='true'] .text-roll-content {
+  transform: perspective(700px) translateY(0) rotateX(0);
+  opacity: 1;
+}
+
+/* Per-letter Hero title flip & mouse-repelling kinetics (no per-letter 3D layer bloat) */
+.hero-word {
+  display: inline-block;
+}
+.hero-letter {
+  display: inline-block;
+  animation: heroLetterIn 750ms cubic-bezier(.16, 1, .3, 1) backwards;
+  transition: transform 280ms cubic-bezier(.16, 1, .3, 1);
+}
+.hero-letter-light {
+  color: #F8F9FA;
+}
+.hero-letter:hover {
+  transform: translateY(-8px) scale(1.07);
+}
+@keyframes heroLetterIn {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Crisp static heading display */
+.heading-sheen {
+  color: #F8F9FA;
+  display: inline-block;
+}
+
+/* Glossy dark glass cards (zero scale texture thrashing during scroll) */
+.tech-card {
+  background:
+    linear-gradient(155deg, rgba(148, 168, 198, 0.08), rgba(7, 15, 28, 0.86) 44%, rgba(3, 7, 15, 0.94)),
+    radial-gradient(120% 90% at 18% 0%, rgba(119, 141, 169, 0.08), transparent 55%);
+  box-shadow:
+    0 10px 34px rgba(2, 5, 11, 0.55),
+    inset 0 1px 0 rgba(226, 238, 252, 0.12),
+    inset 0 -18px 30px rgba(0, 0, 0, 0.42),
+    inset 1px 0 0 rgba(226, 238, 252, 0.04);
+}
+
+/* Smoked dark-transparent glossy upper navigation bar & recessed pill track */
+.nav-glossy {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(200, 222, 250, 0.085) 0%,
+      rgba(160, 190, 230, 0.02) 38%,
+      rgba(0, 0, 0, 0) 44%,
+      rgba(0, 0, 0, 0.18) 100%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(8, 14, 26, 0.42) 0%,
+      rgba(4, 8, 16, 0.48) 52%,
+      rgba(2, 4, 9, 0.56) 100%
+    );
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.52),
+    0 4px 14px rgba(0, 0, 0, 0.36),
+    inset 0 -10px 22px rgba(0, 0, 0, 0.28);
+}
+
+.nav-glossy-dock {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.26) 0%, rgba(4, 8, 16, 0.34) 100%);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* iPhone / iOS Liquid Glass sliding bubble (compositor-lightweight, zero backdrop-blur lag) */
+.liquid-glass-bubble {
+  background:
+    radial-gradient(115% 85% at 50% 0%, rgba(255, 255, 255, 0.24) 0%, rgba(226, 238, 252, 0.07) 44%, transparent 68%),
+    radial-gradient(95% 65% at 50% 105%, rgba(255, 183, 3, 0.32) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(22, 34, 54, 0.32) 50%, rgba(3, 6, 14, 0.62) 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -2px 5px rgba(255, 183, 3, 0.2),
+    inset 0 0 12px rgba(255, 255, 255, 0.05),
+    0 6px 18px rgba(0, 0, 0, 0.58),
+    0 0 14px rgba(255, 183, 3, 0.12);
+}
+
+/* Skill-card 5-bar equalizer */
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 14px;
+}
+.eq-bars span {
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to top, #FFB703, #FFE27A);
+  transform-origin: bottom;
+  animation: eqBounce 1.15s ease-in-out infinite;
+}
+.eq-bars span:nth-child(1) { height: 45%; animation-delay: 0s; }
+.eq-bars span:nth-child(2) { height: 80%; animation-delay: -0.22s; }
+.eq-bars span:nth-child(3) { height: 100%; animation-delay: -0.48s; }
+.eq-bars span:nth-child(4) { height: 65%; animation-delay: -0.7s; }
+.eq-bars span:nth-child(5) { height: 38%; animation-delay: -0.92s; }
+@keyframes eqBounce {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* 3D two-faced Achievement Coins (flip smoothly on card hover instead of running 24/7) */
+.coin {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  perspective: 600px;
+  transform-style: preserve-3d;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .coin {
+  transform: rotateY(360deg);
+}
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1px solid rgba(255, 183, 3, 0.45);
+  font: 600 11px 'Clash Display', 'Space Grotesk', sans-serif;
+  color: #050A14;
+}
+.coin-front {
+  background: radial-gradient(circle at 34% 30%, #FFE9A8, #FFB703 58%, #9A6B00);
+  color: #231600;
+}
+.coin-back {
+  background: radial-gradient(circle at 34% 30%, #F4F8FC, #9DB4CE 60%, #46586E);
+  transform: rotateY(180deg);
+}
+@keyframes coinSpin {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+/* Project Deck Fan & Ghost Cards */
+.deck-card {
+  transition: transform 550ms cubic-bezier(.22, 1, .36, 1);
+  transform: rotate(var(--deck-rot, 0deg));
+  height: 100%;
+}
+.project-deck:hover .deck-card {
+  transform: rotate(calc(var(--deck-rot, 0deg) * 2.4)) translateY(-7px);
+}
+.deck-ghost {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(176, 196, 222, 0.16);
+  background: rgba(8, 14, 26, 0.55);
+  transition: transform 650ms cubic-bezier(.22, 1, .36, 1);
+}
+.deck-stage:hover .deck-ghost-l {
+  transform: rotate(-6deg) translate(-12px, 8px);
+}
+.deck-stage:hover .deck-ghost-r {
+  transform: rotate(6deg) translate(12px, 8px);
+}
+
+/* Holographic Portrait Rings + Scan Plane */
+.holo-ring {
+  position: absolute;
+  inset: -12px;
+  border-radius: 9999px;
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 183, 3, 0.65);
+  border-right-color: rgba(176, 196, 222, 0.3);
+  animation: holoSpin 11s linear infinite;
+}
+.holo-ring-rev {
+  inset: -22px;
+  border-top-color: rgba(176, 196, 222, 0.4);
+  border-right-color: transparent;
+  border-bottom-color: rgba(255, 183, 3, 0.3);
+  animation-duration: 17s;
+  animation-direction: reverse;
+}
+@keyframes holoSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.holo-scan {
+  position: absolute;
+  left: -24px;
+  right: -24px;
+  top: -18px;
+  height: 26px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(255, 227, 122, 0.15), transparent);
+  animation: holoScan 4.6s ease-in-out infinite;
+}
+@keyframes holoScan {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(128px);
+    opacity: 1;
+  }
+  72%, 99% {
+    opacity: 0;
+  }
+}
+
+/* Footer Horizon Portal Ring */
+.portal-orbit {
+  width: 340px;
+  height: 340px;
+}
+.portal-ring {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  transform: rotateX(68deg);
+  border: 1px solid rgba(255, 183, 3, 0.35);
+  box-shadow: 0 0 44px rgba(255, 183, 3, 0.12), inset 0 0 44px rgba(176, 196, 222, 0.10);
+  position: relative;
+}
+.portal-ring span {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px dashed rgba(176, 196, 222, 0.3);
+}
+.portal-ring span:nth-child(1) {
+  inset: 34px;
+}
+.portal-ring span:nth-child(2) {
+  inset: 72px;
+  border-color: rgba(255, 183, 3, 0.3);
+}
+.portal-ring span:nth-child(3) {
+  inset: 112px;
+  background: radial-gradient(circle, rgba(255, 227, 122, 0.16), transparent 70%);
+  border: none;
+}
+
+/* Keep sections contained for low RAM without allocating full-page 3D textures */
+main section {
+  contain: layout style;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbital-space {
+    transform: none;
+    transition: none;
+  }
+  .orbital-track,
+  .hero-letter,
+  .heading-sheen,
+  .eq-bars span,
+  .coin,
+  .holo-ring,
+  .holo-gyro-ring,
+  .holo-scan {
+    animation: none !important;
+  }
+  .hero-letter:hover {
+    transform: none;
+  }
+  .deck-card,
+  .deck-ghost {
+    transition: none;
+  }
+  .text-roll,
+  .text-roll[data-revealed='true'] {
+    clip-path: none;
+    transition: none;
+  }
+  .text-roll .text-roll-content,
+  .text-roll[data-revealed='true'] .text-roll-content {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
 }

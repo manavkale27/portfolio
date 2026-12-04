@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Award, Code2, GraduationCap, Home, Mail, User } from 'lucide-react';
 
 const dockItems = [
@@ -48,6 +49,11 @@ export function MobileDock() {
     }
   };
 
+  const activeIndex = Math.max(
+    0,
+    dockItems.findIndex((item) => item.id === activeId)
+  );
+
   return (
     <nav
       aria-label="Mobile quick navigation dock"
@@ -57,7 +63,15 @@ export function MobileDock() {
           : 'opacity-0 translate-y-6 pointer-events-none'
       }`}
     >
-      <div className="flex items-center gap-1 rounded-full border border-slate-300/20 bg-[#0D1B2A]/95 px-2.5 py-1.5 shadow-[0_8px_32px_rgba(5,10,20,0.75)]">
+      <div className="nav-glossy relative flex items-center gap-1 rounded-full px-2 py-1.5">
+        <motion.span
+          aria-hidden="true"
+          initial={false}
+          animate={{ x: activeIndex * 44 }}
+          transition={{ type: 'spring', stiffness: 280, damping: 26, mass: 0.65 }}
+          style={{ willChange: 'transform' }}
+          className="liquid-glass-bubble pointer-events-none absolute left-2 top-1.5 z-0 h-10 w-10 rounded-full"
+        />
         {dockItems.map((item) => {
           const Icon = item.icon;
           const active = activeId === item.id;
@@ -67,10 +81,8 @@ export function MobileDock() {
               href={item.href}
               aria-label={item.label}
               onClick={triggerHaptic}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
-                active
-                  ? 'bg-[#FFB703] text-[#050A14] shadow-[0_0_12px_rgba(255,183,3,0.5)]'
-                  : 'text-[#B0C4DE] hover:text-[#F8F9FA]'
+              className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 active:scale-90 ${
+                active ? 'text-[#FFB703]' : 'text-[#B0C4DE] hover:text-[#F8F9FA]'
               }`}
             >
               <Icon className="h-4 w-4" />

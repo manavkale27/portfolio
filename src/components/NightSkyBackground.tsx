@@ -102,114 +102,40 @@ const MID_PINES_PATH = MID_PINES.map((p) => buildPinePath(p, 240)).join(' ');
 const FORE_PINES_PATH = FORE_PINES.map((p) => buildPinePath(p, 228)).join(' ');
 
 export function NightSkyBackground() {
-  const starLayerRef = useRef<HTMLDivElement>(null);
-  const svgSkyRef = useRef<HTMLDivElement>(null);
   const moonLayerRef = useRef<HTMLDivElement>(null);
   const mountainLayerRef = useRef<HTMLDivElement>(null);
-  const midTreeLayerRef = useRef<HTMLDivElement>(null);
   const foreTreeLayerRef = useRef<HTMLDivElement>(null);
-  const spotlightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let rafId = 0;
-    let targetMouseX = 0;
-    let targetMouseY = 0;
-    let currentMouseX = 0;
-    let currentMouseY = 0;
-    let targetSpotlightX = -600;
-    let targetSpotlightY = -600;
-    let currentSpotlightX = -600;
-    let currentSpotlightY = -600;
-    let hasMovedMouse = false;
-    let needsFrame = true;
 
     const applyTransforms = () => {
       const scrollY = window.scrollY || 0;
-      const starScrollY = Math.min(scrollY * 0.04, 80);
       const moonScrollY = Math.min(scrollY * 0.025, 50);
       const mountainScrollY = Math.min(scrollY * 0.02, 42);
-      const midTreeScrollY = Math.min(scrollY * 0.035, 68);
-      const foreTreeScrollY = Math.min(scrollY * 0.055, 100);
+      const foreTreeScrollY = Math.min(scrollY * 0.04, 72);
 
-      // Smooth mouse-position 3D depth parallax offsets (px)
-      const mx = currentMouseX;
-      const my = currentMouseY;
-
-      if (starLayerRef.current) {
-        starLayerRef.current.style.transform = `translate3d(${(-mx * 8).toFixed(2)}px, ${(-starScrollY - my * 6).toFixed(2)}px, 0)`;
-      }
-      if (svgSkyRef.current) {
-        svgSkyRef.current.style.transform = `translate3d(${(-mx * 11).toFixed(2)}px, ${(-starScrollY * 0.8 - my * 8).toFixed(2)}px, 0)`;
-      }
       if (moonLayerRef.current) {
-        moonLayerRef.current.style.transform = `translate3d(${(-mx * 15).toFixed(2)}px, ${(-moonScrollY - my * 11).toFixed(2)}px, 0)`;
+        moonLayerRef.current.style.transform = `translate3d(0, -${moonScrollY.toFixed(1)}px, 0)`;
       }
       if (mountainLayerRef.current) {
-        mountainLayerRef.current.style.transform = `translate3d(${(-mx * 18).toFixed(2)}px, ${(mountainScrollY - my * 8).toFixed(2)}px, 0)`;
-      }
-      if (midTreeLayerRef.current) {
-        midTreeLayerRef.current.style.transform = `translate3d(${(-mx * 26).toFixed(2)}px, ${(midTreeScrollY - my * 10).toFixed(2)}px, 0)`;
+        mountainLayerRef.current.style.transform = `translate3d(0, ${mountainScrollY.toFixed(1)}px, 0)`;
       }
       if (foreTreeLayerRef.current) {
-        foreTreeLayerRef.current.style.transform = `translate3d(${(-mx * 34).toFixed(2)}px, ${(foreTreeScrollY - my * 12).toFixed(2)}px, 0)`;
-      }
-      if (spotlightRef.current && hasMovedMouse) {
-        spotlightRef.current.style.transform = `translate3d(${(currentSpotlightX - 240).toFixed(1)}px, ${(currentSpotlightY - 240).toFixed(1)}px, 0)`;
-      }
-    };
-
-    const tick = () => {
-      currentMouseX += (targetMouseX - currentMouseX) * 0.08;
-      currentMouseY += (targetMouseY - currentMouseY) * 0.08;
-      currentSpotlightX += (targetSpotlightX - currentSpotlightX) * 0.1;
-      currentSpotlightY += (targetSpotlightY - currentSpotlightY) * 0.1;
-
-      applyTransforms();
-
-      const settled =
-        Math.abs(targetMouseX - currentMouseX) < 0.002 &&
-        Math.abs(targetMouseY - currentMouseY) < 0.002 &&
-        Math.abs(targetSpotlightX - currentSpotlightX) < 0.5 &&
-        Math.abs(targetSpotlightY - currentSpotlightY) < 0.5;
-
-      if (!settled) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        needsFrame = false;
-      }
-    };
-
-    const wake = () => {
-      if (!needsFrame) {
-        needsFrame = true;
-        rafId = requestAnimationFrame(tick);
+        foreTreeLayerRef.current.style.transform = `translate3d(0, ${foreTreeScrollY.toFixed(1)}px, 0)`;
       }
     };
 
     const handleScroll = () => {
-      wake();
-    };
-
-    const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      hasMovedMouse = true;
-      targetMouseX = e.clientX / window.innerWidth - 0.5;
-      targetMouseY = e.clientY / window.innerHeight - 0.5;
-      targetSpotlightX = e.clientX;
-      targetSpotlightY = e.clientY;
-      wake();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(applyTransforms);
     };
 
     applyTransforms();
-    rafId = requestAnimationFrame(tick);
-
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('pointermove', handlePointerMove);
     };
   }, []);
 
@@ -228,19 +154,8 @@ export function NightSkyBackground() {
         }}
       />
 
-      {/* Mouse-position soft atmospheric spotlight (inspired by godHUBer Spotlight) */}
-      <div
-        ref={spotlightRef}
-        className="pointer-events-none fixed left-0 top-0 h-[480px] w-[480px] rounded-full will-change-transform hidden md:block"
-        style={{
-          transform: 'translate3d(-600px, -600px, 0)',
-          background:
-            'radial-gradient(circle, rgba(176, 196, 222, 0.08) 0%, rgba(255, 183, 3, 0.03) 35%, transparent 70%)',
-        }}
-      />
-
-      {/* Animated SVG Background Vector Layer: Constellations, Celestial Arcs & Aurora Waves */}
-      <div ref={svgSkyRef} className="absolute -inset-6 will-change-transform">
+      {/* Static SVG Background Vector Layer: Constellations & Aurora Waves */}
+      <div className="absolute inset-0">
         <svg
           viewBox="0 0 1440 900"
           preserveAspectRatio="xMidYMid slice"
@@ -260,7 +175,6 @@ export function NightSkyBackground() {
             </linearGradient>
           </defs>
 
-          {/* Animated SVG Aurora / Moonlight Wave Ribbons above the peaks */}
           <path
             className="svg-aurora-wave"
             d="M-60,420 Q320,310 720,390 T1500,340 L1500,480 Q1120,440 720,490 T-60,500 Z"
@@ -273,7 +187,6 @@ export function NightSkyBackground() {
             fill="url(#svg-aurora-2)"
           />
 
-          {/* Animated SVG Celestial Constellation Lines */}
           <g fill="none" strokeWidth="1">
             <path
               className="svg-constellation-line"
@@ -294,29 +207,15 @@ export function NightSkyBackground() {
             />
           </g>
 
-          {/* SVG Constellation Star Nodes with native SMIL gentle pulse */}
           <g fill="#F8F9FA">
-            <circle cx="160" cy="150" r="2.2" opacity="0.65">
-              <animate attributeName="opacity" values="0.3;0.9;0.3" dur="4.2s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="235" cy="112" r="2.6" fill="#FFB703" opacity="0.75">
-              <animate attributeName="opacity" values="0.35;1;0.35" dur="5s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="318" cy="144" r="2" opacity="0.6">
-              <animate attributeName="opacity" values="0.25;0.85;0.25" dur="3.8s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="608" cy="136" r="2.4" fill="#FFB703" opacity="0.7">
-              <animate attributeName="opacity" values="0.3;0.95;0.3" dur="4.8s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="685" cy="84" r="2.2" opacity="0.7">
-              <animate attributeName="opacity" values="0.3;0.9;0.3" dur="5.4s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="988" cy="184" r="2.3" opacity="0.65">
-              <animate attributeName="opacity" values="0.25;0.85;0.25" dur="4.6s" repeatCount="indefinite" />
-            </circle>
+            <circle cx="160" cy="150" r="2.2" opacity="0.65" />
+            <circle cx="235" cy="112" r="2.6" fill="#FFB703" opacity="0.75" />
+            <circle cx="318" cy="144" r="2" opacity="0.6" />
+            <circle cx="608" cy="136" r="2.4" fill="#FFB703" opacity="0.7" />
+            <circle cx="685" cy="84" r="2.2" opacity="0.7" />
+            <circle cx="988" cy="184" r="2.3" opacity="0.65" />
           </g>
 
-          {/* Animated SVG Orbit Arc sweeping softly behind the night sky */}
           <circle
             cx="720"
             cy="460"
@@ -325,21 +224,12 @@ export function NightSkyBackground() {
             stroke="rgba(176, 196, 222, 0.08)"
             strokeWidth="1"
             strokeDasharray="6 12"
-          >
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="0 720 460"
-              to="360 720 460"
-              dur="120s"
-              repeatCount="indefinite"
-            />
-          </circle>
+          />
         </svg>
       </div>
 
       {/* Twinkling starfield (~35 lightweight stars) */}
-      <div ref={starLayerRef} className="absolute -inset-4 will-change-transform">
+      <div className="absolute inset-0">
         {STARS.map((star) =>
           star.isCross ? (
             <span
@@ -397,12 +287,12 @@ export function NightSkyBackground() {
       {/* Realistic, Glossy Shining Full Moon in upper-right sky */}
       <div
         ref={moonLayerRef}
-        className="absolute right-[5%] top-[6%] sm:right-[10%] sm:top-[8%] will-change-transform"
+        className="absolute right-[5%] top-[6%] sm:right-[10%] sm:top-[8%]"
       >
         <div className="animate-moon-float relative h-20 w-20 sm:h-36 sm:w-36">
-          <div className="animate-moon-glow absolute -inset-40 sm:-inset-56 rounded-full bg-[radial-gradient(circle,rgba(248,249,250,0.22)_0%,rgba(214,230,248,0.12)_24%,rgba(148,176,212,0.05)_46%,transparent_72%)]" />
+          <div className="animate-moon-glow absolute -inset-24 sm:-inset-32 rounded-full bg-[radial-gradient(circle,rgba(248,249,250,0.22)_0%,rgba(214,230,248,0.12)_24%,rgba(148,176,212,0.05)_46%,transparent_72%)]" />
           <div
-            className="animate-moon-corona absolute -inset-24 sm:-inset-32 rounded-full"
+            className="animate-moon-corona absolute -inset-16 sm:-inset-20 rounded-full"
             style={{
               background:
                 'radial-gradient(circle, transparent 42%, rgba(226,238,252,0.09) 56%, rgba(176,196,222,0.12) 64%, rgba(255,215,130,0.04) 70%, transparent 78%)',
@@ -425,8 +315,8 @@ export function NightSkyBackground() {
         </div>
       </div>
 
-      {/* Soft drifting cloud wisps */}
-      <div className="animate-mist-slow absolute -left-1/4 top-[8%] h-52 w-[150%] bg-[radial-gradient(ellipse_45%_50%_at_70%_50%,rgba(119,141,169,0.12)_0%,transparent_70%)]" />
+      {/* Soft drifting cloud wisps (compact bounds for low GPU memory) */}
+      <div className="animate-mist-slow absolute inset-x-0 top-[8%] h-52 bg-[radial-gradient(ellipse_45%_50%_at_70%_50%,rgba(119,141,169,0.12)_0%,transparent_70%)]" />
 
       {/* Static subtle volumetric light rays */}
       <div
@@ -440,7 +330,7 @@ export function NightSkyBackground() {
       {/* Sculpted 3D Himalayan Mountain Ranges with Shiny Moonlit Snow Slopes */}
       <div
         ref={mountainLayerRef}
-        className="absolute -inset-x-8 bottom-0 h-[32vh] min-h-[200px] sm:h-[48vh] sm:min-h-[290px] will-change-transform"
+        className="absolute -inset-x-4 bottom-0 h-[32vh] min-h-[200px] sm:h-[48vh] sm:min-h-[290px]"
       >
         <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="h-full w-full">
           <defs>
@@ -523,12 +413,11 @@ export function NightSkyBackground() {
       </div>
 
       {/* Low-lying drifting mist layer */}
-      <div className="animate-mist absolute -left-1/4 bottom-[7vh] h-48 w-[150%] bg-[radial-gradient(ellipse_60%_55%_at_50%_60%,rgba(119,141,169,0.14)_0%,transparent_72%)]" />
+      <div className="animate-mist absolute inset-x-0 bottom-[7vh] h-48 bg-[radial-gradient(ellipse_60%_55%_at_50%_60%,rgba(119,141,169,0.14)_0%,transparent_72%)]" />
 
       {/* Midground Multi-Tiered Pine Forest */}
       <div
-        ref={midTreeLayerRef}
-        className="absolute -inset-x-10 bottom-0 h-[21vh] min-h-[140px] sm:h-[28vh] sm:min-h-[190px] will-change-transform"
+        className="absolute -inset-x-6 bottom-0 h-[21vh] min-h-[140px] sm:h-[28vh] sm:min-h-[190px]"
       >
         <svg viewBox="0 0 1440 260" preserveAspectRatio="none" className="h-full w-full">
           <rect x="0" y="218" width="1440" height="45" fill="#06101E" />
@@ -544,7 +433,7 @@ export function NightSkyBackground() {
       {/* Foreground Tall Tiered Pines & Roaming Fireflies */}
       <div
         ref={foreTreeLayerRef}
-        className="absolute -inset-x-12 -bottom-4 h-[19vh] min-h-[125px] sm:h-[25vh] sm:min-h-[165px] will-change-transform"
+        className="absolute -inset-x-8 -bottom-4 h-[19vh] min-h-[125px] sm:h-[25vh] sm:min-h-[165px]"
       >
         <svg viewBox="0 0 1440 240" preserveAspectRatio="none" className="h-full w-full">
           <rect x="0" y="205" width="1440" height="40" fill="#030710" />

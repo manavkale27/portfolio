@@ -1,66 +1,34 @@
-import { useEffect } from 'react';
-import { animate, motion, useMotionValue } from 'framer-motion';
 import { BookOpen, Compass, Sparkles, User } from 'lucide-react';
 import { portfolioData } from '../data/portfolio';
 import { Reveal, ScrollSection, SectionHeader, TechCard } from './MotionPrimitives';
 
-const SETTLE_EASE = [0.16, 1, 0.3, 1] as const;
-
 interface RingSpec {
   tilt: { x: number; y: number };
-  start: { x: number; y: number; z: number };
   idleSeconds: number;
   reverse?: boolean;
   amberNode?: boolean;
 }
 
 const GYRO_RINGS: RingSpec[] = [
-  { tilt: { x: 72, y: 0 }, start: { x: 720, y: -480, z: 540 }, idleSeconds: 10, amberNode: true },
-  { tilt: { x: 0, y: 72 }, start: { x: -640, y: 540, z: -480 }, idleSeconds: 14, reverse: true },
-  { tilt: { x: 58, y: -35 }, start: { x: 540, y: 640, z: -720 }, idleSeconds: 18, amberNode: true },
+  { tilt: { x: 72, y: 0 }, idleSeconds: 10, amberNode: true },
+  { tilt: { x: 0, y: 72 }, idleSeconds: 14, reverse: true },
+  { tilt: { x: 58, y: -35 }, idleSeconds: 18, amberNode: true },
 ];
 
 const JOURNEY_TAGS = ['Raisoni AI', 'COPA Diploma', 'NIOS (10th–12th)', 'JVM CBSE', 'Badminton'];
 
 function GyroRing({ spec }: { spec: RingSpec }) {
-  const rx = useMotionValue(spec.start.x);
-  const ry = useMotionValue(spec.start.y);
-  const rz = useMotionValue(spec.start.z);
-
-  useEffect(() => {
-    let idle: { stop: () => void } | undefined;
-    let stopped = false;
-
-    (async () => {
-      const settle = { duration: 2.6, ease: SETTLE_EASE };
-      await Promise.all([
-        animate(rx, 0, settle),
-        animate(ry, 0, settle),
-        animate(rz, 0, settle),
-      ]);
-      if (stopped) return;
-      idle = animate(rz, spec.reverse ? -360 : 360, {
-        duration: spec.idleSeconds,
-        repeat: Infinity,
-        ease: 'linear',
-      });
-    })();
-
-    return () => {
-      stopped = true;
-      idle?.stop();
-    };
-  }, [rx, ry, rz, spec]);
-
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute -inset-4 [transform-style:preserve-3d]"
       style={{ transform: `rotateX(${spec.tilt.x}deg) rotateY(${spec.tilt.y}deg)` }}
     >
-      <motion.div
-        className="absolute inset-0 rounded-full border border-[#B0C4DE]/35 [transform-style:preserve-3d]"
-        style={{ rotateX: rx, rotateY: ry, rotateZ: rz }}
+      <div
+        className="holo-gyro-ring absolute inset-0 rounded-full border border-[#B0C4DE]/35 [transform-style:preserve-3d]"
+        style={{
+          animation: `holoSpin ${spec.idleSeconds}s linear infinite ${spec.reverse ? 'reverse' : 'normal'}`,
+        }}
       >
         <span
           className={`absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full ${
@@ -69,7 +37,7 @@ function GyroRing({ spec }: { spec: RingSpec }) {
               : 'bg-[#F8F9FA] shadow-[0_0_8px_rgba(248,249,250,0.8)]'
           }`}
         />
-      </motion.div>
+      </div>
     </div>
   );
 }
@@ -105,15 +73,11 @@ export function About() {
             {/* High-Tech Lunar Portrait Frame with 3D Gyroscope Rings */}
             <Reveal direction="left" className="lg:col-span-5">
               <TechCard className="aspect-[4/3] sm:aspect-[4/5] max-w-sm mx-auto sm:max-w-none w-full p-6 flex flex-col items-center justify-center text-center">
-                <motion.div
-                  aria-hidden="true"
-                  animate={{ y: ['-100%', '220%'] }}
-                  transition={{ repeat: Infinity, duration: 5.5, ease: 'easeInOut', repeatDelay: 1.5 }}
-                  className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-transparent via-[#FFB703]/10 to-transparent"
-                />
-
-                {/* 3D Gyroscope Orbit Emblem */}
+                {/* 3D Gyroscope + Holographic Portrait Rings */}
                 <div className="relative mb-6 flex h-24 w-24 items-center justify-center [perspective:800px]">
+                  <span aria-hidden="true" className="holo-ring" />
+                  <span aria-hidden="true" className="holo-ring holo-ring-rev" />
+                  <span aria-hidden="true" className="holo-scan" />
                   <div className="relative flex h-full w-full items-center justify-center [transform-style:preserve-3d]">
                     {GYRO_RINGS.map((spec, i) => (
                       <GyroRing key={i} spec={spec} />

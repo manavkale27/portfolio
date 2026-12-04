@@ -39,7 +39,7 @@ export function ForestFireflies() {
     resize();
 
     const palette = ['#FFB703', '#FFE27A', '#F8F9FA', '#FFD166'];
-    const count = width < 640 ? 14 : 26;
+    const count = width < 640 ? 10 : 16;
     const fireflies: Firefly[] = Array.from({ length: count }, (_, i) => {
       const angle = Math.random() * Math.PI * 2;
       const speed = 0.22 + Math.random() * 0.38;
@@ -61,7 +61,17 @@ export function ForestFireflies() {
     window.addEventListener('resize', resize, { passive: true });
 
     let rafId = 0;
-    const tick = () => {
+    let lastDraw = 0;
+    const tick = (now: number) => {
+      if (document.hidden) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      if (now - lastDraw < 32) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      lastDraw = now;
       ctx.clearRect(0, 0, width, height);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -123,6 +133,8 @@ export function ForestFireflies() {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      canvas.width = 0;
+      canvas.height = 0;
     };
   }, []);
 

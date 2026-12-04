@@ -33,18 +33,16 @@ export function LighthouseBeacon({ variant = 'intro', className = '' }: Lighthou
 
     let width = canvas.clientWidth || 440;
     let height = canvas.clientHeight || 600;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resize = () => {
       width = canvas.clientWidth || 440;
       height = canvas.clientHeight || 600;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = width;
+      canvas.height = height;
     };
     resize();
 
-    const motes: MistMote[] = Array.from({ length: 34 }, () => ({
+    const motes: MistMote[] = Array.from({ length: 24 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height * 0.72,
       vx: (Math.random() - 0.5) * 0.22,
@@ -229,6 +227,8 @@ export function LighthouseBeacon({ variant = 'intro', className = '' }: Lighthou
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      canvas.width = 0;
+      canvas.height = 0;
     };
   }, [isNav]);
 

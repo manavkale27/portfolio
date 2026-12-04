@@ -103,9 +103,8 @@ export function Skills() {
                         <Terminal className="h-3.5 w-3.5 text-[#FFB703]/85" />
                         <span>Core familiarity</span>
                       </span>
-                      <span className="flex items-center gap-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#FFB703]/80 group-hover:animate-ping" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#B0C4DE]/50" />
+                      <span className="eq-bars" aria-hidden="true">
+                        <span /><span /><span /><span /><span />
                       </span>
                     </div>
                   </TechCard>

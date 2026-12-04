@@ -117,8 +117,19 @@ export function ContactFooter() {
         </div>
       </ScrollSection>
 
-      <footer className="border-t border-slate-300/15 bg-[#050A14]/90 pt-8 pb-24 md:pb-8 px-4 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left text-xs text-[#B0C4DE]/80">
+      <footer className="relative overflow-hidden border-t border-slate-300/15 bg-[#050A14]/90 pt-8 pb-24 md:pb-8 px-4 sm:px-6">
+        {/* Footer horizon portal ring (static CSS spin, zero scroll listeners) */}
+        <div
+          aria-hidden="true"
+          className="portal-orbit pointer-events-none absolute -bottom-24 left-1/2 -translate-x-1/2 opacity-75"
+        >
+          <div className="portal-ring animate-[spin_50s_linear_infinite]">
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+        <div className="relative z-10 mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left text-xs text-[#B0C4DE]/80">
           <p className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-[#FFB703]" />
             <span>

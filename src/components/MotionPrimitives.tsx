@@ -3,7 +3,6 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
-  useScroll,
   useSpring,
   useTransform,
 } from 'framer-motion';
@@ -79,7 +78,7 @@ interface RevealProps {
   delay?: number;
   className?: string;
   yOffset?: number;
-  direction?: 'up' | 'left' | 'right' | 'scale';
+  direction?: 'up' | 'left' | 'right' | 'scale' | 'roll';
 }
 
 /**
@@ -117,6 +116,32 @@ export function Reveal({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // Guaranteed cleanup of will-change even if transitionend doesn't fire
+  useEffect(() => {
+    if (!visible || settled) return;
+    const id = window.setTimeout(() => setSettled(true), isSmallScreen ? 850 : 1200);
+    return () => window.clearTimeout(id);
+  }, [visible, settled, isSmallScreen]);
+
+  if (direction === 'roll') {
+    return (
+      <div
+        ref={ref}
+        style={{
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 14px, 0)',
+          transitionProperty: 'transform, opacity',
+          transitionDuration: '520ms',
+          transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          transitionDelay: `${Math.round(delay * 1000)}ms`,
+        }}
+        className={className}
+      >
+        {children}
+      </div>
+    );
+  }
 
   const hOffset = isSmallScreen ? 16 : 30;
   const vOffset = isSmallScreen ? 14 : yOffset;
@@ -168,28 +193,19 @@ interface ScrollSectionProps {
 }
 
 /**
- * Smooth 60 FPS section wrapper with a giant drifting ghosted watermark
- * moving horizontally on scroll (pure translate3d, zero full-section re-rasterization).
+ * Zero-listener section wrapper with a static editorial watermark
+ * so 7 sections don't run competing scroll springs on integrated GPUs.
  */
 export function ScrollSection({ id, label, className = '', children }: ScrollSectionProps) {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start end', 'end start'],
-  });
-  const p = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 });
-  const labelX = useTransform(p, [0, 1], [-100, 100]);
-
   return (
-    <section ref={ref} id={id} className={`relative overflow-x-clip ${className}`}>
+    <section id={id} className={`relative overflow-x-clip ${className}`}>
       {label && (
-        <motion.span
+        <span
           aria-hidden="true"
-          style={{ x: labelX }}
-          className="pointer-events-none absolute top-10 sm:top-14 left-0 -z-10 select-none whitespace-nowrap font-display text-[clamp(3rem,14vw,11rem)] font-bold uppercase leading-none tracking-[-0.04em] text-[#B0C4DE]/[0.035] will-change-transform"
+          className="pointer-events-none absolute top-10 sm:top-14 left-0 -z-10 select-none whitespace-nowrap font-display text-[clamp(3rem,14vw,11rem)] font-bold uppercase leading-none tracking-[-0.04em] text-[#B0C4DE]/[0.035]"
         >
           {label}
-        </motion.span>
+        </span>
       )}
       {children}
     </section>
@@ -238,19 +254,19 @@ export function SectionHeader({
           }}
           className="h-px w-8 sm:w-10 bg-gradient-to-r from-[#FFB703] to-[#B0C4DE]/60"
         />
-        <Reveal direction="left" delay={0.08}>
+        <Reveal direction="left" delay={0.04}>
           <span className="text-xs font-medium uppercase tracking-[0.22em] text-[#FFB703]">
             <ScrambleText text={eyebrow} />
           </span>
         </Reveal>
       </div>
-      <Reveal direction="up" delay={0.12}>
+      <Reveal direction="up" delay={0.08}>
         <h2 className="font-display text-2xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-[#F8F9FA]">
           {title}
         </h2>
       </Reveal>
       {description && (
-        <Reveal direction="up" delay={0.2}>
+        <Reveal direction="up" delay={0.14}>
           <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-[#B0C4DE] leading-relaxed">
             {description}
           </p>
@@ -272,6 +288,7 @@ interface TechCardProps {
  */
 export function TechCard({ children, className = '', maxTilt = 6.5 }: TechCardProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [activeTilt, setActiveTilt] = useState(false);
   const px = useMotionValue(0.5);
   const py = useMotionValue(0.5);
 
@@ -285,6 +302,7 @@ export function TechCard({ children, className = '', maxTilt = 6.5 }: TechCardPr
 
   const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse') {
+      setActiveTilt(true);
       playRandomHoverNote();
     }
   };
@@ -299,6 +317,7 @@ export function TechCard({ children, className = '', maxTilt = 6.5 }: TechCardPr
   const handlePointerLeave = () => {
     px.set(0.5);
     py.set(0.5);
+    setActiveTilt(false);
   };
 
   return (
@@ -308,13 +327,17 @@ export function TechCard({ children, className = '', maxTilt = 6.5 }: TechCardPr
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       whileHover={{ y: -6 }}
-      style={{
-        rotateX,
-        rotateY,
-        transformPerspective: 900,
-      }}
+      style={
+        activeTilt
+          ? {
+              rotateX,
+              rotateY,
+              transformPerspective: 900,
+            }
+          : undefined
+      }
       transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-      className={`group relative overflow-hidden rounded-2xl bg-[#0D1B2A]/88 border border-slate-300/15 shadow-[0_8px_30px_rgba(3,7,15,0.45)] transition-colors duration-300 hover:border-[#FFB703]/55 active:border-[#FFB703]/55 ${className}`}
+      className={`tech-card group relative overflow-hidden rounded-2xl border border-slate-300/15 transition-colors duration-300 hover:border-[#FFB703]/55 active:border-[#FFB703]/55 ${className}`}
     >
       {/* Interactive pointer-tracking moonlight/amber glare */}
       <motion.div

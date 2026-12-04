@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 
 function hash2D(x: number, y: number): number {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
@@ -59,16 +59,20 @@ function generateCraters(count: number): Crater[] {
 }
 
 export function RealisticMoon() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [moonSrc, setMoonSrc] = useState('');
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const size = 280;
+    let active = true;
+    const canvas = document.createElement('canvas');
+    const size = 200;
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      canvas.width = 0;
+      canvas.height = 0;
+      return;
+    }
 
     const img = ctx.createImageData(size, size);
     const data = img.data;
@@ -163,13 +167,28 @@ export function RealisticMoon() {
     }
 
     ctx.putImageData(img, 0, 0);
+    if (active) {
+      setMoonSrc(canvas.toDataURL('image/png'));
+    }
+    canvas.width = 0;
+    canvas.height = 0;
+
+    return () => {
+      active = false;
+    };
   }, []);
 
+  if (!moonSrc) {
+    return <div aria-hidden="true" className="relative h-full w-full rounded-full" />;
+  }
+
   return (
-    <canvas
-      ref={canvasRef}
+    <img
+      src={moonSrc}
+      alt=""
       aria-hidden="true"
-      className="relative h-full w-full rounded-full"
+      draggable={false}
+      className="relative h-full w-full rounded-full select-none pointer-events-none"
     />
   );
 }

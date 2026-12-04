@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface Particle {
   x: number;
@@ -22,16 +22,18 @@ interface TouchRipple {
 
 export function TouchParticleField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isTouchOnly] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches
+  );
 
   useEffect(() => {
+    if (!isTouchOnly) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
-    const isTouchDevice =
-      window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-    if (!isTouchDevice) return;
 
     const isMobile = window.innerWidth < 768;
     const dpr = 1;
@@ -49,7 +51,7 @@ export function TouchParticleField() {
     };
     resize();
 
-    const count = isMobile ? 38 : 42;
+    const count = isMobile ? 28 : 32;
     const palette = ['#F8F9FA', '#B0C4DE', '#FFB703'];
     const particles: Particle[] = Array.from({ length: count }, (_, i) => {
       const homeVx = (Math.random() - 0.5) * 0.28;
@@ -118,6 +120,10 @@ export function TouchParticleField() {
     const linkDist = isMobile ? 95 : 115;
 
     const tick = () => {
+      if (document.hidden) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
 
       // Update particle positions with smooth radial parting force away from touches
@@ -214,8 +220,12 @@ export function TouchParticleField() {
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('touchcancel', handleTouchEnd);
+      canvas.width = 0;
+      canvas.height = 0;
     };
-  }, []);
+  }, [isTouchOnly]);
+
+  if (!isTouchOnly) return null;
 
   return (
     <canvas

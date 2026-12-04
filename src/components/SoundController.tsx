@@ -71,10 +71,10 @@ export function SoundToggle() {
       onClick={toggle}
       aria-label={enabled ? 'Mute subtle UI sound effects' : 'Enable subtle UI sound effects'}
       title={enabled ? 'Sound FX: On' : 'Sound FX: Off'}
-      className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium tracking-wider uppercase transition-all duration-200 active:scale-95 ${
+      className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium tracking-wider uppercase transition-all duration-200 active:scale-95 ${
         enabled
-          ? 'border-[#FFB703]/60 bg-[#FFB703]/15 text-[#FFB703]'
-          : 'border-slate-300/15 bg-[#0D1B2A]/85 text-[#B0C4DE] hover:border-slate-300/35 hover:text-[#F8F9FA]'
+          ? 'border border-[#FFB703]/45 bg-[#FFB703]/15 text-[#FFB703]'
+          : 'bg-black/30 text-[#B0C4DE] shadow-[inset_0_-4px_10px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28)] hover:bg-black/48 hover:text-[#F8F9FA]'
       }`}
     >
       {enabled ? (
