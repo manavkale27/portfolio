@@ -1,6 +1,8 @@
-import { ArrowUpRight, Github, Globe, Linkedin, Mail } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowUpRight, Check, Copy, Github, Globe, Linkedin, Mail } from 'lucide-react';
 import { portfolioData, SocialLink } from '../data/portfolio';
 import { Reveal, ScrollSection, SectionHeader, TechCard } from './MotionPrimitives';
+import { playEtherealChime } from './SoundController';
 
 function getSocialIcon(platform: SocialLink['platform']) {
   switch (platform) {
@@ -17,6 +19,15 @@ function getSocialIcon(platform: SocialLink['platform']) {
 }
 
 export function ContactFooter() {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyEmail = (text: string) => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    playEtherealChime(987.77, 0.28, 0.04);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
     <>
       <ScrollSection id="contact" label="CONTACT" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6">
@@ -31,32 +42,73 @@ export function ContactFooter() {
             {portfolioData.contact.links.map((link, index) => {
               const Icon = getSocialIcon(link.platform);
               const isExternal = link.href.startsWith('http');
+              const isEmail = link.platform === 'email';
               const direction = index % 2 === 0 ? 'left' : 'right';
               return (
                 <Reveal key={link.label} direction={direction} delay={index * 0.07}>
                   <TechCard className="h-full">
-                    <a
-                      href={link.href}
-                      target={isExternal ? '_blank' : undefined}
-                      rel={isExternal ? 'noreferrer' : undefined}
-                      className="flex min-h-[120px] sm:min-h-0 h-full flex-col justify-between p-5 sm:p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB703]"
-                    >
+                    <div className="relative flex min-h-[120px] sm:min-h-0 h-full flex-col justify-between p-5 sm:p-6">
                       <div className="flex items-center justify-between">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300/15 bg-[#050A14]/60 text-[#B0C4DE] transition-all duration-300 group-hover:scale-110 group-hover:text-[#FFB703] group-hover:border-[#FFB703]/45">
+                        <a
+                          href={link.href}
+                          target={isExternal ? '_blank' : undefined}
+                          rel={isExternal ? 'noreferrer' : undefined}
+                          aria-label={link.label}
+                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300/15 bg-[#050A14]/60 text-[#B0C4DE] transition-all duration-300 group-hover:scale-110 group-hover:text-[#FFB703] group-hover:border-[#FFB703]/45"
+                        >
                           <Icon className="h-5 w-5" />
-                        </div>
-                        <ArrowUpRight className="h-4 w-4 text-[#B0C4DE]/70 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-[#FFB703]" />
+                        </a>
+
+                        {isEmail ? (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyEmail(link.handlePlaceholder)}
+                            aria-label="Copy email address"
+                            className={`relative z-20 inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider transition-all ${
+                              copied
+                                ? 'border-[#FFB703]/60 bg-[#FFB703]/15 text-[#FFB703]'
+                                : 'border-slate-300/15 bg-[#050A14]/50 text-[#B0C4DE] hover:border-[#FFB703]/45 hover:text-[#FFB703]'
+                            }`}
+                          >
+                            {copied ? (
+                              <>
+                                <Check className="h-3 w-3" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        ) : (
+                          <a
+                            href={link.href}
+                            target={isExternal ? '_blank' : undefined}
+                            rel={isExternal ? 'noreferrer' : undefined}
+                            aria-label={`Open ${link.label}`}
+                            className="text-[#B0C4DE]/70 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-[#FFB703]"
+                          >
+                            <ArrowUpRight className="h-4 w-4" />
+                          </a>
+                        )}
                       </div>
 
-                      <div className="mt-6">
+                      <a
+                        href={link.href}
+                        target={isExternal ? '_blank' : undefined}
+                        rel={isExternal ? 'noreferrer' : undefined}
+                        className="mt-6 block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB703] rounded"
+                      >
                         <p className="font-display text-base font-semibold text-[#F8F9FA] transition-colors group-hover:text-[#FFB703]">
                           {link.label}
                         </p>
                         <p className="mt-1 text-xs text-[#B0C4DE] truncate">
                           {link.handlePlaceholder}
                         </p>
-                      </div>
-                    </a>
+                      </a>
+                    </div>
                   </TechCard>
                 </Reveal>
               );

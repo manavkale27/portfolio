@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { LayoutGroup } from 'framer-motion';
 import Lenis from 'lenis';
 import { CinematicIntro } from './components/CinematicIntro';
 import { CustomCursor } from './components/CustomCursor';
@@ -17,6 +18,13 @@ import { Projects } from './components/Projects';
 import { ContactFooter } from './components/ContactFooter';
 
 export function App() {
+  const [introDone, setIntroDone] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIntroDone(true), 2850);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     const lenis = new Lenis({
       lerp: 0.14,
@@ -55,12 +63,14 @@ export function App() {
 
   return (
     <div className="relative min-h-screen bg-[#050A14] text-[#B0C4DE] overflow-x-hidden">
-      <CinematicIntro />
       <NightSkyBackground />
       <TouchParticleField />
       <HighTechHUD />
       <CustomCursor />
-      <Navbar />
+      <LayoutGroup>
+        <CinematicIntro introDone={introDone} />
+        <Navbar introDone={introDone} />
+      </LayoutGroup>
       <MobileDock />
       <main className="relative z-10">
         <Hero />

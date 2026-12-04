@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { playEtherealChime } from './SoundController';
 
 interface TrailNode {
   x: number;
@@ -146,6 +147,7 @@ export function CustomCursor() {
       if (heldMs >= 200 || charge > 0.15) {
         // Hold Release BLAST -> sparkles scatter and smoothly follow & regain to moving star
         const power = 0.55 + charge * 0.95;
+        playEtherealChime(1046.5, 0.45, 0.045);
         shockwaves.push({
           x: starX,
           y: starY,
@@ -157,6 +159,7 @@ export function CustomCursor() {
         coreOpacity = 0.25;
       } else {
         // Quick Click -> gentle spread and smooth homing regain following cursor
+        playEtherealChime(880.0, 0.25, 0.03);
         shockwaves.push({
           x: starX,
           y: starY,

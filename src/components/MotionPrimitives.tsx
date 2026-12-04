@@ -7,6 +7,72 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
+import { playEtherealChime, playRandomHoverNote } from './SoundController';
+
+const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%*';
+
+interface ScrambleTextProps {
+  text: string;
+  className?: string;
+}
+
+/**
+ * Codrops-style scramble decode text: animates through glyphs on scroll into view
+ * and lightly re-decodes on pointer hover.
+ */
+export function ScrambleText({ text, className = '' }: ScrambleTextProps) {
+  const [display, setDisplay] = useState(text);
+  const ref = useRef<HTMLSpanElement>(null);
+  const timerRef = useRef<number>(0);
+
+  const runScramble = () => {
+    window.clearInterval(timerRef.current);
+    let iteration = 0;
+    timerRef.current = window.setInterval(() => {
+      setDisplay(
+        text
+          .split('')
+          .map((char, index) => {
+            if (char === ' ') return ' ';
+            if (index < iteration) return text[index];
+            return SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
+          })
+          .join('')
+      );
+      iteration += 0.6;
+      if (iteration >= text.length) {
+        window.clearInterval(timerRef.current);
+        setDisplay(text);
+      }
+    }, 26);
+  };
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          runScramble();
+          obs.unobserve(el);
+        }
+      },
+      { threshold: 0.3 }
+    );
+    obs.observe(el);
+    return () => {
+      obs.disconnect();
+      window.clearInterval(timerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+
+  return (
+    <span ref={ref} onMouseEnter={runScramble} className={className}>
+      {display}
+    </span>
+  );
+}
 
 interface RevealProps {
   children: React.ReactNode;
@@ -17,14 +83,14 @@ interface RevealProps {
 }
 
 /**
- * 3D flip-up + directional slide entrance (inspired by godHUBer Reveal3D),
- * using IntersectionObserver that unobserves immediately and clears will-change.
+ * GPU-friendly 3D flip-up + directional slide entrance that unobserves immediately
+ * and clears will-change after settling so scrolling stays locked at 60 FPS.
  */
 export function Reveal({
   children,
   delay = 0,
   className = '',
-  yOffset = 24,
+  yOffset = 22,
   direction = 'up',
 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,14 +111,14 @@ export function Reveal({
           }
         }
       },
-      { threshold: 0.04, rootMargin: '0px 0px 40px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px 48px 0px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  const hOffset = isSmallScreen ? 16 : 32;
+  const hOffset = isSmallScreen ? 16 : 30;
   const vOffset = isSmallScreen ? 14 : yOffset;
 
   const hiddenTransform = isSmallScreen
@@ -62,12 +128,12 @@ export function Reveal({
         ? `translate3d(${hOffset}px, 0, 0)`
         : `translate3d(0, ${vOffset}px, 0)`
     : direction === 'left'
-      ? `perspective(1000px) translate3d(-${hOffset}px, 0, 0) rotateY(10deg)`
+      ? `perspective(1000px) translate3d(-${hOffset}px, 0, 0) rotateY(8deg)`
       : direction === 'right'
-        ? `perspective(1000px) translate3d(${hOffset}px, 0, 0) rotateY(-10deg)`
+        ? `perspective(1000px) translate3d(${hOffset}px, 0, 0) rotateY(-8deg)`
         : direction === 'scale'
-          ? 'perspective(1000px) translate3d(0, 16px, 0) rotateX(-16deg) scale(0.95)'
-          : `perspective(1000px) translate3d(0, ${vOffset}px, 0) rotateX(-16deg)`;
+          ? 'perspective(1000px) translate3d(0, 14px, 0) rotateX(-12deg) scale(0.96)'
+          : `perspective(1000px) translate3d(0, ${vOffset}px, 0) rotateX(-12deg)`;
 
   return (
     <div
@@ -75,14 +141,16 @@ export function Reveal({
       onTransitionEnd={() => setSettled(true)}
       style={{
         opacity: visible ? 1 : 0,
-        transform: visible
-          ? 'perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) scale(1)'
-          : hiddenTransform,
+        transform: settled
+          ? 'none'
+          : visible
+            ? 'translate3d(0, 0, 0)'
+            : hiddenTransform,
         transformOrigin: '50% 100%',
         transitionProperty: 'transform, opacity',
-        transitionDuration: isSmallScreen ? '520ms' : '740ms',
+        transitionDuration: isSmallScreen ? '500ms' : '680ms',
         transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        transitionDelay: `${Math.round((isSmallScreen ? delay * 0.45 : delay * 0.7) * 1000)}ms`,
+        transitionDelay: `${Math.round((isSmallScreen ? delay * 0.4 : delay * 0.65) * 1000)}ms`,
         willChange: settled ? 'auto' : 'transform, opacity',
       }}
       className={className}
@@ -100,8 +168,8 @@ interface ScrollSectionProps {
 }
 
 /**
- * Unfolds a section in 3D perspective on scroll with a giant drifting
- * editorial watermark behind it (inspired by godHUBer ScrollSection).
+ * Smooth 60 FPS section wrapper with a giant drifting ghosted watermark
+ * moving horizontally on scroll (pure translate3d, zero full-section re-rasterization).
  */
 export function ScrollSection({ id, label, className = '', children }: ScrollSectionProps) {
   const ref = useRef<HTMLElement>(null);
@@ -110,36 +178,20 @@ export function ScrollSection({ id, label, className = '', children }: ScrollSec
     offset: ['start end', 'end start'],
   });
   const p = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 });
-
-  const rotateX = useTransform(p, [0, 0.34], [10, 0]);
-  const scale = useTransform(p, [0, 0.34], [0.96, 1]);
-  const labelX = useTransform(p, [0, 1], [-120, 120]);
+  const labelX = useTransform(p, [0, 1], [-100, 100]);
 
   return (
-    <section
-      ref={ref}
-      id={id}
-      style={{ perspective: 1200 }}
-      className={`relative ${className}`}
-    >
+    <section ref={ref} id={id} className={`relative overflow-x-clip ${className}`}>
       {label && (
         <motion.span
           aria-hidden="true"
           style={{ x: labelX }}
-          className="pointer-events-none absolute top-10 sm:top-14 left-0 -z-10 select-none whitespace-nowrap font-display text-[clamp(3rem,14vw,11rem)] font-bold uppercase leading-none tracking-[-0.04em] text-[#B0C4DE]/[0.035]"
+          className="pointer-events-none absolute top-10 sm:top-14 left-0 -z-10 select-none whitespace-nowrap font-display text-[clamp(3rem,14vw,11rem)] font-bold uppercase leading-none tracking-[-0.04em] text-[#B0C4DE]/[0.035] will-change-transform"
         >
           {label}
         </motion.span>
       )}
-      <motion.div
-        style={{
-          rotateX,
-          scale,
-          transformOrigin: '50% 0%',
-        }}
-      >
-        {children}
-      </motion.div>
+      {children}
     </section>
   );
 }
@@ -188,7 +240,7 @@ export function SectionHeader({
         />
         <Reveal direction="left" delay={0.08}>
           <span className="text-xs font-medium uppercase tracking-[0.22em] text-[#FFB703]">
-            {eyebrow}
+            <ScrambleText text={eyebrow} />
           </span>
         </Reveal>
       </div>
@@ -215,8 +267,8 @@ interface TechCardProps {
 }
 
 /**
- * 3D mouse-tilting glass card with pointer-tracking lunar/amber glare
- * (inspired by godHUBer TiltCard). Zero React re-renders on mouse move.
+ * 3D mouse-tilting glass card with pointer-tracking lunar/amber glare,
+ * inner 3D depth elevation, and optional subtle Web Audio chime on mouse hover.
  */
 export function TechCard({ children, className = '', maxTilt = 6.5 }: TechCardProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -230,6 +282,12 @@ export function TechCard({ children, className = '', maxTilt = 6.5 }: TechCardPr
   const glareX = useTransform(px, (v) => `${v * 100}%`);
   const glareY = useTransform(py, (v) => `${v * 100}%`);
   const glareBackground = useMotionTemplate`radial-gradient(280px circle at ${glareX} ${glareY}, rgba(255, 183, 3, 0.14), rgba(248, 249, 250, 0.08) 40%, transparent 72%)`;
+
+  const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse') {
+      playRandomHoverNote();
+    }
+  };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !ref.current) return;
@@ -246,15 +304,14 @@ export function TechCard({ children, className = '', maxTilt = 6.5 }: TechCardPr
   return (
     <motion.div
       ref={ref}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       whileHover={{ y: -6 }}
-      whileTap={{ scale: 0.985 }}
       style={{
         rotateX,
         rotateY,
         transformPerspective: 900,
-        transformStyle: 'preserve-3d',
       }}
       transition={{ type: 'spring', stiffness: 260, damping: 22 }}
       className={`group relative overflow-hidden rounded-2xl bg-[#0D1B2A]/88 border border-slate-300/15 shadow-[0_8px_30px_rgba(3,7,15,0.45)] transition-colors duration-300 hover:border-[#FFB703]/55 active:border-[#FFB703]/55 ${className}`}
@@ -323,6 +380,11 @@ export function MagneticButton({
     setPosition({ x: 0, y: 0 });
   };
 
+  const handleClick = () => {
+    playEtherealChime(783.99, 0.26, 0.035);
+    if (onClick) onClick();
+  };
+
   const baseStyles =
     variant === 'primary'
       ? 'bg-[#F8F9FA] text-[#050A14] hover:bg-white hover:shadow-[0_0_24px_rgba(255,183,3,0.34)]'
@@ -344,14 +406,14 @@ export function MagneticButton({
 
   if (href) {
     return (
-      <a href={href} className="inline-block w-full sm:w-auto focus:outline-none">
+      <a href={href} onClick={() => playEtherealChime(783.99, 0.26, 0.035)} className="inline-block w-full sm:w-auto focus:outline-none">
         {content}
       </a>
     );
   }
 
   return (
-    <button type="button" onClick={onClick} className="inline-block w-full sm:w-auto focus:outline-none">
+    <button type="button" onClick={handleClick} className="inline-block w-full sm:w-auto focus:outline-none">
       {content}
     </button>
   );

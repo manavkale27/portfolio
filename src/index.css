@@ -231,3 +231,55 @@
 .svg-aurora-wave {
   animation: svgAuroraWave 16s ease-in-out infinite;
 }
+
+/* Realistic Lighthouse Fresnel Lens Sweep & Spark Flash */
+@keyframes lighthouseBeamSweep {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-18deg) scaleX(0.45);
+    opacity: 0.25;
+  }
+  25% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scaleX(1.15);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(0, 0, 0) rotate(14deg) scaleX(0.38);
+    opacity: 0.22;
+  }
+  75% {
+    transform: translate3d(0, 0, 0) rotate(-4deg) scaleX(0.95);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-18deg) scaleX(0.45);
+    opacity: 0.25;
+  }
+}
+
+@keyframes lighthouseFlarePulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.72) rotate(0deg);
+    opacity: 0.45;
+  }
+  25% {
+    transform: translate(-50%, -50%) scale(1.22) rotate(22deg);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(0.68) rotate(45deg);
+    opacity: 0.4;
+  }
+  75% {
+    transform: translate(-50%, -50%) scale(1.12) rotate(68deg);
+    opacity: 0.95;
+  }
+}
+
+.animate-lighthouse-beam {
+  animation: lighthouseBeamSweep 9s ease-in-out infinite;
+}
+
+.animate-lighthouse-flare {
+  animation: lighthouseFlarePulse 9s ease-in-out infinite;
+}

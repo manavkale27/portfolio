@@ -12,7 +12,7 @@ export function HighTechHUD() {
     <motion.div
       aria-hidden="true"
       style={{ scaleX }}
-      className="fixed top-0 left-0 right-0 z-50 h-[2px] origin-left bg-gradient-to-r from-[#B0C4DE] via-[#FFB703] to-[#F8F9FA] will-change-transform"
+      className="pointer-events-none fixed top-0 left-0 right-0 z-50 h-[2px] origin-left bg-gradient-to-r from-[#B0C4DE] via-[#FFB703] to-[#F8F9FA] will-change-transform"
     />
   );
 }

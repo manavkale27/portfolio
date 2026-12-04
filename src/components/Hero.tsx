@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { portfolioData } from '../data/portfolio';
-import { MagneticButton } from './MotionPrimitives';
+import { MagneticButton, ScrambleText } from './MotionPrimitives';
 
 export function Hero() {
   const px = useMotionValue(0.5);
@@ -84,7 +84,9 @@ export function Hero() {
             <span className="absolute inset-0 rounded-full bg-[#F8F9FA]/40 animate-ping" />
             <span className="h-2.5 w-2.5 rounded-full bg-[radial-gradient(circle_at_35%_35%,#FFFFFF_0%,#B0C4DE_75%,#6D839E_100%)]" />
           </span>
-          <span>{portfolioData.identity.role}</span>
+          <span>
+            <ScrambleText text={portfolioData.identity.role} />
+          </span>
           <span className="hidden sm:inline text-[#FFB703]/80">·</span>
           <span className="hidden sm:inline text-[10px] tracking-[0.2em] text-[#FFB703]">
             LUNAR SYS
